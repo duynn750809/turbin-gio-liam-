@@ -1,0 +1,2098 @@
+<!DOCTYPE html>
+<html lang="vi" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>LIAM F1 SIMULATOR V3 — The Archimedes ASWT | Khí Động Học & Tư Duy Thiết Kế</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    :root {
+      --bg-main: #f1f5f9;
+      --bg-card: rgba(255, 255, 255, 0.94);
+      --border-card: rgba(148, 163, 184, 0.35);
+      --text-main: #0f172a;
+      --text-muted: #475569;
+    }
+    html.dark {
+      --bg-main: #070d19;
+      --bg-card: rgba(13, 22, 40, 0.88);
+      --border-card: rgba(6, 182, 212, 0.18);
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+    }
+    html, body {
+      overflow-x: hidden;
+      max-width: 100vw;
+      scroll-behavior: smooth;
+      background-color: var(--bg-main);
+      color: var(--text-main);
+      font-family: 'Inter', system-ui, sans-serif;
+    }
+    .glass-panel {
+      background: var(--bg-card);
+      border: 1px solid var(--border-card);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+    .mono-num {
+      font-family: 'JetBrains Mono', monospace;
+      font-variant-numeric: tabular-nums;
+    }
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 8px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #06b6d4 0%, #3b82f6 100%);
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 3px solid #06b6d4;
+      cursor: pointer;
+      box-shadow: 0 0 10px rgba(6, 182, 212, 0.7);
+    }
+    .danger-pulse {
+      animation: dangerPulse 0.65s infinite alternate;
+    }
+    @keyframes dangerPulse {
+      from { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.55); }
+      to { box-shadow: 0 0 22px 6px rgba(239, 68, 68, 0.85); }
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    body.presentation-mode .hide-in-present { display: none !important; }
+    canvas { display: block; }
+  </style>
+</head>
+<body class="antialiased selection:bg-cyan-500/30">
+
+  <!-- ==================== STICKY HEADER ==================== -->
+  <header class="sticky top-0 z-50 glass-panel border-b shadow-md">
+    <div class="max-w-[1480px] mx-auto px-3 sm:px-5 py-2 flex flex-wrap items-center justify-between gap-2">
+      <!-- Brand -->
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-500 to-emerald-500 flex items-center justify-center shadow-lg shrink-0">
+          <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M12 12c0-3 2.5-5.5 5.5-5.5S22 8.5 22 11.5c0 4-3.5 7.5-8 7.5-5.5 0-9.5-4.5-9.5-10C4.5 4.5 8 2 12 2" stroke-linecap="round"/>
+            <circle cx="12" cy="12" r="2.2" fill="currentColor"/>
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-1.5">
+            <span class="font-extrabold tracking-tight text-sm sm:text-base bg-gradient-to-r from-cyan-400 to-emerald-400 bg-clip-text text-transparent">LIAM F1 SIMULATOR</span>
+            <span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded-md bg-cyan-500/20 text-cyan-400 border border-cyan-500/30">V3</span>
+          </div>
+          <p class="text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400 leading-tight">The Archimedes ASWT • An Toàn 5 Vùng &amp; Design Thinking</p>
+        </div>
+      </div>
+
+      <!-- Desktop Nav -->
+      <nav class="hidden xl:flex items-center gap-1 text-xs font-semibold hide-in-present">
+        <a href="#workspace" class="px-2.5 py-1.5 rounded-lg hover:bg-cyan-500/10 hover:text-cyan-400 transition">Mô phỏng 3D/2D</a>
+        <a href="#controls" class="px-2.5 py-1.5 rounded-lg hover:bg-cyan-500/10 hover:text-cyan-400 transition">An toàn 5 Vùng</a>
+        <a href="#telemetry" class="px-2.5 py-1.5 rounded-lg hover:bg-cyan-500/10 hover:text-cyan-400 transition">Thông số</a>
+        <a href="#charts" class="px-2.5 py-1.5 rounded-lg hover:bg-cyan-500/10 hover:text-cyan-400 transition">Biểu đồ</a>
+        <a href="#economics" class="px-2.5 py-1.5 rounded-lg hover:bg-cyan-500/10 hover:text-cyan-400 transition">Điện &amp; VNĐ</a>
+        <a href="#design-thinking" class="px-2.5 py-1.5 rounded-lg hover:bg-cyan-500/10 hover:text-cyan-400 transition">Design Thinking</a>
+        <a href="#glossary" class="px-2.5 py-1.5 rounded-lg hover:bg-cyan-500/10 hover:text-cyan-400 transition">Từ điển</a>
+      </nav>
+
+      <!-- Global Physics Model Switch + Presentation + Theme -->
+      <div class="flex items-center gap-1.5 sm:gap-2">
+        <div class="flex items-center p-0.5 rounded-xl bg-slate-200 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-[11px] font-bold">
+          <button id="btnModelBrochureTop" onclick="setPhysicsModel('brochure')" class="px-2 sm:px-2.5 py-1 rounded-lg transition">🏢 Chính hãng</button>
+          <button id="btnModelCfdTop" onclick="setPhysicsModel('cfd')" class="px-2 sm:px-2.5 py-1 rounded-lg transition">🔬 CFD Thực</button>
+        </div>
+        <button onclick="togglePresentationMode()" title="Chế độ Thuyết trình"
+          class="hidden sm:flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 hover:border-cyan-400 text-[11px] font-semibold transition">
+          <span>📽️</span><span id="presentLabel">Thuyết trình</span>
+        </button>
+        <button onclick="toggleTheme()" title="Chuyển Dark / Light Mode"
+          class="p-1.5 sm:px-2.5 sm:py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 hover:border-cyan-400 text-xs font-semibold transition flex items-center gap-1">
+          <span id="themeIcon">🌙</span>
+          <span class="hidden md:inline text-[11px]" id="themeLabel">Lab Tối</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-[1480px] mx-auto px-3 sm:px-5 py-4 space-y-6">
+
+    <!-- ==================== 6 QUICK PRESENTATION PRESETS ==================== -->
+    <section class="space-y-2">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          6 Kịch bản Thuyết trình Nhanh (1 chạm):
+        </span>
+        <span id="modelPill" class="text-[11px] font-mono px-2.5 py-0.5 rounded-full bg-cyan-500/10 border border-cyan-500/30 text-cyan-600 dark:text-cyan-300">
+          Mô hình: Chính hãng The Archimedes
+        </span>
+      </div>
+      <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+        <button onclick="applyPreset('urban')" class="shrink-0 px-3 py-2 rounded-xl text-xs font-semibold glass-panel hover:border-cyan-400 transition">🍃 Gió nhẹ đô thị (5 m/s)</button>
+        <button onclick="applyPreset('standard')" class="shrink-0 px-3 py-2 rounded-xl text-xs font-semibold glass-panel hover:border-emerald-400 transition">💨 Gió mạnh chuẩn (12 m/s)</button>
+        <button onclick="applyPreset('brake16')" class="shrink-0 px-3 py-2 rounded-xl text-xs font-semibold glass-panel hover:border-amber-400 transition">🛡️ Bắt đầu phanh điều tốc (16 m/s)</button>
+        <button onclick="applyPreset('storm30')" class="shrink-0 px-3 py-2 rounded-xl text-xs font-semibold glass-panel hover:border-orange-400 transition">⛈️ Bão lớn — Khóa phanh dừng (30 m/s)</button>
+        <button onclick="applyPreset('overspeed22')" class="shrink-0 px-3 py-2 rounded-xl text-xs font-semibold bg-red-500/15 border border-red-500/40 text-red-600 dark:text-red-300 hover:bg-red-500/25 transition">💥 Test Tắt Bảo Vệ — Quá tốc (22 m/s)</button>
+        <button onclick="applyPreset('superstorm38')" class="shrink-0 px-3 py-2 rounded-xl text-xs font-semibold bg-rose-600/20 border border-rose-500/50 text-rose-600 dark:text-rose-300 hover:bg-rose-600/30 transition">🌪️ Siêu bão vượt ngưỡng (38 m/s)</button>
+      </div>
+    </section>
+
+    <!-- ==================== CRITICAL DANGER ALERT BANNER ==================== -->
+    <div id="dangerBanner" class="hidden rounded-2xl p-3.5 sm:p-4 bg-red-600/20 border-2 border-red-500 danger-pulse flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <span class="text-2xl">🚨</span>
+        <div>
+          <h3 id="dangerTitle" class="font-extrabold text-red-500 dark:text-red-300 text-xs sm:text-sm uppercase">
+            CẢNH BÁO NGUY HIỂM!
+          </h3>
+          <p id="dangerDesc" class="text-[11px] sm:text-xs text-red-700 dark:text-red-200"></p>
+        </div>
+      </div>
+      <button id="btnEmergencyFix" onclick="enableSafetyNow()" class="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold shadow transition">
+        Kích hoạt Bảo vệ Ngay
+      </button>
+    </div>
+
+    <!-- ==================== MAIN WORKSPACE: 3D/2D + 5-STEP ELI5 NARRATOR ==================== -->
+    <section id="workspace" class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+
+      <!-- LEFT/CENTER (8 cols): VIEWPORTS + TIME SCALE -->
+      <div class="lg:col-span-8 space-y-3">
+
+        <!-- Viewport Mode + Time Scale Bar -->
+        <div class="glass-panel rounded-2xl p-2 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-1 flex-wrap">
+            <button id="vtab_split" onclick="setViewMode('split')" class="px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-bold transition">Song song 3D + 2D</button>
+            <button id="vtab_3d" onclick="setViewMode('3d')" class="px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold transition">Toàn cảnh 3D</button>
+            <button id="vtab_2d" onclick="setViewMode('2d')" class="px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold transition">Mô phỏng 2D</button>
+          </div>
+          <!-- Time Scale -->
+          <div class="flex items-center gap-1 bg-slate-200/80 dark:bg-slate-900/90 p-1 rounded-xl border border-slate-300 dark:border-slate-700 text-[11px] font-bold">
+            <button id="spd_1" onclick="setTimeScale(1.0)" class="px-2 py-1 rounded-lg transition">1.0x</button>
+            <button id="spd_025" onclick="setTimeScale(0.25)" class="px-2 py-1 rounded-lg transition">0.25x Chậm</button>
+            <button id="spd_006" onclick="setTimeScale(0.06)" class="px-2 py-1 rounded-lg transition">0.06x Siêu chậm</button>
+            <button id="spd_pause" onclick="togglePause()" class="px-2 py-1 rounded-lg transition">⏸ Dừng</button>
+          </div>
+        </div>
+
+        <!-- DUAL VIEWPORTS -->
+        <div id="viewportGrid" class="grid grid-cols-1 xl:grid-cols-2 gap-3">
+
+          <!-- ========== 3D WEBGL VIEWPORT ========== -->
+          <div id="panel3D" class="glass-panel rounded-2xl overflow-hidden flex flex-col">
+            <!-- 3D Top Bar -->
+            <div class="px-3 py-2 border-b border-slate-200/70 dark:border-slate-800 flex flex-wrap items-center justify-between gap-1.5 text-[11px]">
+              <div class="flex items-center gap-1.5 font-bold">
+                <span class="w-2 h-2 rounded-full bg-cyan-400"></span>
+                <span>3D WebGL — Dải Lụa Khí Động</span>
+              </div>
+              <div class="flex items-center gap-1 flex-wrap">
+                <button id="btnSpotlight" onclick="toggleSpotlight()" class="px-2 py-1 rounded-lg font-extrabold border transition text-[10px]">
+                  🎯 Soi 1 Gói Gió: BẬT
+                </button>
+                <button id="btnLock3D" onclick="toggleTouchLock3D()" class="sm:hidden px-2 py-1 rounded-lg font-bold border border-amber-500/40 bg-amber-500/15 text-amber-500 text-[10px]">
+                  🔓 Mở xoay 3D
+                </button>
+              </div>
+            </div>
+
+            <!-- 3D Canvas Container -->
+            <div id="threeContainer" class="relative w-full h-[340px] sm:h-[410px] select-none overflow-hidden bg-slate-950/20">
+              <!-- WebGL Fallback Message -->
+              <div id="webglFallback" class="hidden absolute inset-0 flex items-center justify-center p-6 text-center text-xs text-slate-400">
+                Trình duyệt chưa hỗ trợ WebGL 3D. Vui lòng sử dụng mô phỏng 2D HD bên cạnh!
+              </div>
+
+              <!-- Live 3D HUD -->
+              <div class="absolute top-2 left-2 pointer-events-none space-y-1 z-10">
+                <div class="px-2 py-0.5 rounded-md bg-slate-950/80 text-cyan-300 text-[10px] font-mono border border-cyan-500/30">
+                  Gió: <span id="hudWind">12.0</span> m/s | Hướng: <span id="hudWindDir">0°</span>
+                </div>
+                <div class="px-2 py-0.5 rounded-md bg-slate-950/80 text-emerald-300 text-[10px] font-mono border border-emerald-500/30">
+                  RPM: <span id="hudRpm">315</span> | Phanh: <span id="hudBrake">0%</span>
+                </div>
+              </div>
+
+              <!-- Safety Zone Badge -->
+              <div class="absolute top-2 right-2 pointer-events-none z-10">
+                <span id="badge3DZone" class="px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">Vùng 2: MPPT Tối ưu</span>
+              </div>
+
+              <!-- FLOATING SPOTLIGHT CALLOUT BADGE (Follows the single neon-yellow air packet!) -->
+              <div id="spotlightCallout" class="absolute pointer-events-none z-20 px-2.5 py-1 rounded-xl bg-yellow-400 text-slate-950 font-extrabold text-[10px] sm:text-[11px] shadow-xl border-2 border-white whitespace-nowrap transition-opacity duration-150" style="left:50%;top:50%;transform:translate(-50%,-135%);">
+                🎯 1. Tới mũi nón
+              </div>
+
+              <!-- Bottom Blade Mode Switcher -->
+              <div class="absolute bottom-2 left-2 right-2 flex flex-wrap items-center justify-between gap-1 z-10 pointer-events-none">
+                <div class="pointer-events-auto flex items-center gap-1 bg-slate-950/75 p-0.5 rounded-lg border border-slate-700 text-[9px] sm:text-[10px] font-bold">
+                  <button id="bmode_xray" onclick="setBladeMode('xray')" class="px-1.5 py-0.5 rounded bg-cyan-500 text-slate-950">X-Ray</button>
+                  <button id="bmode_solid" onclick="setBladeMode('solid')" class="px-1.5 py-0.5 rounded text-slate-300">Cánh Đặc</button>
+                  <button id="bmode_cfd" onclick="setBladeMode('cfd')" class="px-1.5 py-0.5 rounded text-slate-300">Áp suất CFD</button>
+                </div>
+                <div class="flex gap-1 text-[9px] font-bold">
+                  <span class="px-1.5 py-0.5 rounded bg-orange-500/90 text-white">+P Đẩy</span>
+                  <span class="px-1.5 py-0.5 rounded bg-cyan-400/90 text-slate-950">-P Hút</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- 3D Quick Camera Presets -->
+            <div class="px-2.5 py-2 border-t border-slate-200/70 dark:border-slate-800 flex items-center gap-1 overflow-x-auto no-scrollbar text-[10px] font-semibold">
+              <span class="text-slate-400 shrink-0 mr-0.5">Camera:</span>
+              <button onclick="setCamPreset('iso')" class="shrink-0 px-2 py-1 rounded-lg bg-slate-200 dark:bg-slate-800 hover:text-cyan-400 transition">Toàn cảnh 3/4</button>
+              <button onclick="setCamPreset('front')" class="shrink-0 px-2 py-1 rounded-lg bg-slate-200 dark:bg-slate-800 hover:text-cyan-400 transition">Chính diện</button>
+              <button onclick="setCamPreset('side')" class="shrink-0 px-2 py-1 rounded-lg bg-slate-200 dark:bg-slate-800 hover:text-cyan-400 transition">Mặt ngang</button>
+              <button onclick="setCamPreset('gap')" class="shrink-0 px-2 py-1 rounded-lg bg-cyan-500/15 text-cyan-500 border border-cyan-500/30 hover:bg-cyan-500/25 transition">🔍 Soi sát khe cánh</button>
+            </div>
+          </div>
+
+          <!-- ========== 2D DYNAMIC AERODYNAMIC VIEWPORT (3 TABS) ========== -->
+          <div id="panel2D" class="glass-panel rounded-2xl overflow-hidden flex flex-col">
+            <!-- 3 Clear 2D Tabs -->
+            <div class="px-2.5 py-2 border-b border-slate-200/70 dark:border-slate-800 flex items-center gap-1 overflow-x-auto no-scrollbar text-[10px] sm:text-[11px] font-bold">
+              <button id="tab2d_loupe" onclick="set2DTab('loupe')" class="shrink-0 px-2.5 py-1 rounded-lg transition">🔍 Kính Lúp 1 Khe Cánh</button>
+              <button id="tab2d_axial" onclick="set2DTab('axial')" class="shrink-0 px-2.5 py-1 rounded-lg transition">✂️ Mặt Cắt Dọc</button>
+              <button id="tab2d_front" onclick="set2DTab('front')" class="shrink-0 px-2.5 py-1 rounded-lg transition">🌀 Chính Diện Quay</button>
+            </div>
+
+            <!-- 2D HD Canvas -->
+            <div id="canvas2DWrap" class="relative w-full h-[340px] sm:h-[410px] overflow-hidden">
+              <canvas id="aero2DCanvas" class="w-full h-full"></canvas>
+            </div>
+
+            <!-- 2D Bottom Hint -->
+            <div class="px-3 py-2 border-t border-slate-200/70 dark:border-slate-800 text-[10px] text-slate-500 dark:text-slate-400 flex justify-between gap-2">
+              <span id="hint2D">Kính lúp phóng to 1 khe cánh: Gió đập mặt lõm (+P) &amp; hút lưng cánh (-P).</span>
+              <span class="font-mono text-cyan-500 shrink-0">60fps Sync</span>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- RIGHT COLUMN (4 cols): 5-STEP ELI5 + ENGINEER NARRATOR -->
+      <div class="lg:col-span-4 space-y-3">
+        <div class="glass-panel rounded-2xl p-4 border-l-4 border-l-cyan-500 space-y-3 shadow-lg">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <span class="text-[10px] font-extrabold uppercase tracking-wider text-cyan-500">Bảng Lời Giảng 5 Bước (Dễ Hiểu)</span>
+              <div class="text-xs font-bold text-slate-500 dark:text-slate-400">Dùng trực tiếp khi thuyết trình</div>
+            </div>
+            <span id="stepBadge" class="font-mono text-xs font-bold px-2.5 py-1 rounded-full bg-cyan-500/15 text-cyan-500">Bước 1 / 5</span>
+          </div>
+
+          <!-- Step Navigation -->
+          <div class="grid grid-cols-3 gap-1.5 text-xs font-bold">
+            <button onclick="prevStep()" class="py-2 rounded-xl bg-slate-200/80 dark:bg-slate-800 hover:bg-cyan-500/15 hover:text-cyan-500 transition">◀ Trước</button>
+            <button id="btnAutoNarrate" onclick="toggleAutoNarrate()" class="py-2 rounded-xl bg-cyan-500 hover:bg-cyan-600 text-slate-950 shadow transition">▶ Tự giảng</button>
+            <button onclick="nextStep()" class="py-2 rounded-xl bg-slate-200/80 dark:bg-slate-800 hover:bg-cyan-500/15 hover:text-cyan-500 transition">Sau ▶</button>
+          </div>
+
+          <!-- Progress Bar 1-5 -->
+          <div class="grid grid-cols-5 gap-1">
+            <button onclick="selectStep(1)" id="sPill1" class="py-1 rounded-lg text-[11px] font-extrabold border transition">B1</button>
+            <button onclick="selectStep(2)" id="sPill2" class="py-1 rounded-lg text-[11px] font-extrabold border transition">B2</button>
+            <button onclick="selectStep(3)" id="sPill3" class="py-1 rounded-lg text-[11px] font-extrabold border transition">B3</button>
+            <button onclick="selectStep(4)" id="sPill4" class="py-1 rounded-lg text-[11px] font-extrabold border transition">B4</button>
+            <button onclick="selectStep(5)" id="sPill5" class="py-1 rounded-lg text-[11px] font-extrabold border transition">B5</button>
+          </div>
+
+          <!-- 3-Part Structured ELI5 Content -->
+          <div class="space-y-2.5 pt-0.5">
+            <h3 id="stepTitle" class="text-sm sm:text-base font-extrabold text-cyan-600 dark:text-cyan-300 leading-snug">
+              Bước 1: Đón gió thông minh &amp; Mũi nón rẽ luồng
+            </h3>
+            <div class="space-y-2 text-xs leading-relaxed">
+              <div class="p-2.5 rounded-xl bg-slate-100/80 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800">
+                <span class="font-extrabold text-sky-500">👀 Nhìn gì trên hình?</span>
+                <p id="stepLook" class="text-slate-700 dark:text-slate-300 mt-0.5"></p>
+              </div>
+              <div class="p-2.5 rounded-xl bg-slate-100/80 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800">
+                <span class="font-extrabold text-orange-500">⚙️ Chuyện gì đang xảy ra?</span>
+                <p id="stepHappen" class="text-slate-700 dark:text-slate-300 mt-0.5"></p>
+              </div>
+              <div class="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/25">
+                <span class="font-extrabold text-emerald-600 dark:text-emerald-400">💡 Tại sao thiết kế này hay? (Design Thinking)</span>
+                <p id="stepWhy" class="text-slate-700 dark:text-slate-200 mt-0.5"></p>
+              </div>
+            </div>
+          </div>
+
+          <!-- LIVE CHANGE EXPLAINER -->
+          <div class="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 space-y-1">
+            <div class="text-[11px] font-extrabold text-amber-600 dark:text-amber-400">💬 Giải thích thay đổi bạn vừa kéo:</div>
+            <p id="liveChangeText" class="text-xs text-slate-700 dark:text-slate-200 leading-relaxed">
+              Đang chạy ở cấu hình chuẩn Liam F1 (gió 12 m/s, góc mở cánh 60°, mũi nhọn chuẩn). Hãy thử kéo gió lên 16 m/s để thấy phanh điện từ bắt đầu siết!
+            </p>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ==================== 5-ZONE SAFETY & ENGINEER CONTROL PANEL ==================== -->
+    <section id="controls" class="glass-panel rounded-2xl p-4 sm:p-5 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-base sm:text-lg font-extrabold flex items-center gap-2">
+            <span>🛡️</span> Bảng Điều Khiển Khí Động &amp; Hệ Thống An Toàn 5 Vùng (14 / 25 / 35 m/s)
+          </h2>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400">Phanh điều tốc bắt đầu từ <strong>14 m/s</strong>, cắt tải dừng hẳn (0 RPM) ở <strong>25 m/s</strong>, chịu bão kết cấu đến <strong>35 m/s</strong>.</p>
+        </div>
+        <button onclick="resetStandard()" class="px-3 py-1.5 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-500 text-xs font-bold border border-cyan-500/30 transition">
+          ↺ Khôi phục chuẩn Liam F1
+        </button>
+      </div>
+
+      <!-- WIND SPEED SLIDER + 5-ZONE VISUAL BAR -->
+      <div class="p-4 rounded-2xl bg-slate-100/80 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 space-y-3">
+        <div class="flex flex-wrap justify-between items-center gap-2">
+          <label for="sliderWind" class="text-xs sm:text-sm font-extrabold">Tốc độ gió (v): <span class="mono-num text-cyan-500 text-base sm:text-lg"><span id="valWind">12.0</span> m/s</span> <span class="text-xs font-normal text-slate-400">(<span id="valWindKmh">43.2</span> km/h)</span></label>
+          <div class="flex items-center gap-2">
+            <span id="zoneStatusTag" class="text-[11px] font-extrabold px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-500 border border-emerald-500/30">Vùng 2: MPPT Tối ưu</span>
+            <button id="btnSafetyToggle" onclick="toggleSafety()" class="px-3 py-1 rounded-lg text-xs font-extrabold bg-emerald-500 text-white shadow transition">
+              🛡️ Bảo vệ: BẬT
+            </button>
+          </div>
+        </div>
+
+        <input id="sliderWind" type="range" min="0" max="40" step="0.5" value="12" class="w-full" oninput="onControlInput('wind')" />
+
+        <!-- 5-ZONE VISUAL TIMELINE BAR (0..40 m/s) -->
+        <div class="relative pt-1">
+          <div class="w-full h-3.5 rounded-full overflow-hidden flex text-[9px] font-extrabold text-white/95 shadow-inner">
+            <div style="width: 6.25%" class="bg-slate-500 flex items-center justify-center" title="0-2.4 m/s: Chờ gió"></div>
+            <div style="width: 28.75%" class="bg-emerald-500 flex items-center justify-center">MPPT</div>
+            <div style="width: 27.5%" class="bg-amber-500 flex items-center justify-center">Phanh 14–25</div>
+            <div style="width: 25%" class="bg-orange-600 flex items-center justify-center">Khóa dừng 25–35</div>
+            <div style="width: 12.5%" class="bg-red-600 flex items-center justify-center">&gt;35</div>
+          </div>
+          <!-- Live Pointer Dot -->
+          <div id="zonePointer" class="absolute top-0 w-3.5 h-5 bg-white border-2 border-slate-900 rounded-full shadow-lg -translate-x-1/2 transition-all duration-75" style="left: 30%;"></div>
+          <!-- Scale Ticks -->
+          <div class="relative h-4 mt-1 text-[10px] font-mono text-slate-500 dark:text-slate-400">
+            <span class="absolute left-0">0</span>
+            <span class="absolute -translate-x-1/2 text-slate-400" style="left: 6.25%">2.5</span>
+            <span class="absolute -translate-x-1/2 text-amber-500 font-bold" style="left: 35%">14</span>
+            <span class="absolute -translate-x-1/2 text-orange-500 font-bold" style="left: 62.5%">25</span>
+            <span class="absolute -translate-x-1/2 text-red-500 font-bold" style="left: 87.5%">35</span>
+            <span class="absolute right-0">40</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- SECONDARY CONTROLS GRID -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <!-- Wind Direction & Passive Yaw -->
+        <div class="p-3.5 rounded-xl bg-slate-100/70 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 space-y-2">
+          <div class="flex justify-between text-xs font-bold">
+            <label for="sliderWindDir">Hướng gió (ψ)</label>
+            <span class="mono-num text-amber-500"><span id="valWindDir">0</span>°</span>
+          </div>
+          <input id="sliderWindDir" type="range" min="-180" max="180" step="5" value="0" class="w-full" oninput="onControlInput('windDir')" />
+          <label class="flex items-center justify-between text-[11px] font-semibold cursor-pointer">
+            <span>Tự xoay đón gió (Passive Yaw)</span>
+            <input id="chkAutoYaw" type="checkbox" checked onchange="onControlInput('autoYaw')" class="w-4 h-4 accent-cyan-500" />
+          </label>
+        </div>
+
+        <!-- Blade Opening Angle -->
+        <div class="p-3.5 rounded-xl bg-slate-100/70 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 space-y-2">
+          <div class="flex justify-between text-xs font-bold">
+            <label for="sliderBlade">Góc mở cánh (α)</label>
+            <span class="mono-num text-emerald-500"><span id="valBlade">60</span>° <span class="text-[10px] font-normal text-slate-400">(Chuẩn 60°)</span></span>
+          </div>
+          <input id="sliderBlade" type="range" min="30" max="75" step="1" value="60" class="w-full" oninput="onControlInput('blade')" />
+          <div class="flex justify-between text-[10px] text-slate-400">
+            <span>30° Hẹp (Nghẹt)</span><span class="text-emerald-500 font-bold">60° Tối ưu</span><span>75° Rộng (Lọt)</span>
+          </div>
+        </div>
+
+        <!-- Nose Cone Selector -->
+        <div class="p-3.5 rounded-xl bg-slate-100/70 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 space-y-2">
+          <div class="text-xs font-bold">Biên dạng Đầu mũi gió (Nose Cone)</div>
+          <div class="grid grid-cols-2 gap-1.5 text-[10px] font-bold">
+            <button onclick="setNoseCone('standard')" id="nose_standard" class="py-1.5 rounded-lg border transition">Nhọn chuẩn F1</button>
+            <button onclick="setNoseCone('aero')" id="nose_aero" class="py-1.5 rounded-lg border transition">Kéo dài khí động</button>
+            <button onclick="setNoseCone('blunt')" id="nose_blunt" class="py-1.5 rounded-lg border transition">Mũi tù</button>
+            <button onclick="setNoseCone('none')" id="nose_none" class="py-1.5 rounded-lg border transition">Không mũi gió</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 9 LIVE KPI CARDS WITH PLAIN EXPLANATIONS ==================== -->
+    <section id="telemetry" class="space-y-3">
+      <div class="flex flex-wrap items-end justify-between gap-2">
+        <div>
+          <h2 class="text-lg sm:text-xl font-extrabold">Thông Số Kỹ Thuật Tức Thời &amp; Ý Nghĩa Đời Thường</h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400">So sánh minh bạch giữa <strong>Brochure Chính hãng</strong> và <strong>CFD Thực nghiệm</strong> ngay trên từng thẻ.</p>
+        </div>
+        <div class="flex items-center gap-1.5 text-xs">
+          <button id="btnModelBrochureMid" onclick="setPhysicsModel('brochure')" class="px-2.5 py-1 rounded-lg font-bold border transition">🏢 Chính hãng</button>
+          <button id="btnModelCfdMid" onclick="setPhysicsModel('cfd')" class="px-2.5 py-1 rounded-lg font-bold border transition">🔬 CFD Thực</button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+        <!-- 1. Power -->
+        <div class="glass-panel rounded-2xl p-3.5 space-y-1.5">
+          <div class="flex justify-between text-xs font-bold text-slate-500 dark:text-slate-400"><span>Công suất điện phát ra</span><span class="font-mono text-cyan-500">P (W)</span></div>
+          <div class="flex items-baseline justify-between">
+            <span class="mono-num text-2xl font-extrabold text-cyan-500"><span id="kpiPower">880</span> <span class="text-xs">W</span></span>
+            <span id="kpiPowerAlt" class="text-[11px] font-mono text-amber-500">CFD: ~480 W</span>
+          </div>
+          <div class="w-full h-1.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden"><div id="barPower" class="h-full bg-cyan-500" style="width:58%"></div></div>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400">Điện năng tức thời tạo ra; 1000W chạy được cả điều hòa Inverter + đèn quạt.</p>
+        </div>
+
+        <!-- 2. RPM -->
+        <div class="glass-panel rounded-2xl p-3.5 space-y-1.5">
+          <div class="flex justify-between text-xs font-bold text-slate-500 dark:text-slate-400"><span>Tốc độ quay Rotor</span><span class="font-mono text-emerald-500">RPM</span></div>
+          <div class="flex items-baseline justify-between">
+            <span id="kpiRpmWrap" class="mono-num text-2xl font-extrabold text-emerald-500"><span id="kpiRpm">315</span> <span class="text-xs">v/p</span></span>
+            <span class="text-[11px] font-mono text-slate-400">Giới hạn ≤ 400</span>
+          </div>
+          <div class="w-full h-1.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden"><div id="barRpm" class="h-full bg-emerald-500" style="width:75%"></div></div>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400">Số vòng xoay mỗi phút; từ 14 m/s phanh điện từ ghìm giữ ≤ 400 RPM.</p>
+        </div>
+
+        <!-- 3. Brake & Safety -->
+        <div class="glass-panel rounded-2xl p-3.5 space-y-1.5">
+          <div class="flex justify-between text-xs font-bold text-slate-500 dark:text-slate-400"><span>Lực Phanh &amp; Tải Kết Cấu</span><span class="font-mono text-amber-500">%</span></div>
+          <div class="flex items-baseline justify-between">
+            <span id="kpiBrakeWrap" class="mono-num text-2xl font-extrabold text-amber-500"><span id="kpiBrake">0</span><span class="text-xs">% Phanh</span></span>
+            <span id="kpiStructLoad" class="text-[11px] font-mono text-slate-400">Khung: 18%</span>
+          </div>
+          <div class="w-full h-1.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden"><div id="barBrake" class="h-full bg-amber-500" style="width:0%"></div></div>
+          <p id="kpiBrakeDesc" class="text-[11px] text-slate-500 dark:text-slate-400">Phanh điện từ siết từ 14 m/s và khóa dừng 100% tại 25 m/s.</p>
+        </div>
+
+        <!-- 4. Torque -->
+        <div class="glass-panel rounded-2xl p-3.5 space-y-1.5">
+          <div class="flex justify-between text-xs font-bold text-slate-500 dark:text-slate-400"><span>Mô-men xoắn trục</span><span class="font-mono text-orange-500">τ (N·m)</span></div>
+          <div class="mono-num text-2xl font-extrabold text-orange-500"><span id="kpiTorque">26.7</span> <span class="text-xs">N·m</span></div>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400">Lực vặn làm quay trục; cánh xoắn tạo mô-men lớn nên tự quay từ 2.5 m/s.</p>
+        </div>
+
+        <!-- 5. Cp -->
+        <div class="glass-panel rounded-2xl p-3.5 space-y-1.5">
+          <div class="flex justify-between text-xs font-bold text-slate-500 dark:text-slate-400"><span>Hệ số công suất</span><span class="font-mono text-purple-500">C_p</span></div>
+          <div class="flex items-baseline justify-between">
+            <span class="mono-num text-2xl font-extrabold text-purple-500"><span id="kpiCp">0.48</span></span>
+            <span class="text-[11px] font-mono text-slate-400">Trần Betz: 0.593</span>
+          </div>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400">Tỷ lệ % năng lượng gió mà cánh thu được (giới hạn vật lý tối đa là 59.3%).</p>
+        </div>
+
+        <!-- 6. TSR -->
+        <div class="glass-panel rounded-2xl p-3.5 space-y-1.5">
+          <div class="flex justify-between text-xs font-bold text-slate-500 dark:text-slate-400"><span>Tỷ số tốc độ đầu cánh</span><span class="font-mono text-sky-500">TSR (λ)</span></div>
+          <div class="mono-num text-2xl font-extrabold text-sky-500"><span id="kpiTsr">2.06</span> <span class="text-xs">× tốc độ gió</span></div>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400">Cánh quay chậm hơn tuabin 3 cánh thẳng (6–8×) nên rất êm và an toàn cho chim.</p>
+        </div>
+
+        <!-- 7. FL / FD Ratio & Axial Thrust -->
+        <div class="glass-panel rounded-2xl p-3.5 space-y-1.5">
+          <div class="flex justify-between text-xs font-bold text-slate-500 dark:text-slate-400"><span>Tỷ lệ Hút / Đẩy &amp; Lực Ép</span><span class="font-mono text-cyan-500">F_L / F_D</span></div>
+          <div class="flex items-baseline justify-between mono-num font-extrabold">
+            <span class="text-lg text-cyan-500">F_L/F_D = <span id="kpiFlFd">1.38</span></span>
+            <span class="text-xs text-yellow-500">F_a: <span id="kpiFa">116</span> N</span>
+          </div>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400">Lực đẩy dọc trục F_a ép tuabin về sau, được khung đỡ 2 đầu gánh trọn.</p>
+        </div>
+
+        <!-- 8. PMG Temp -->
+        <div class="glass-panel rounded-2xl p-3.5 space-y-1.5">
+          <div class="flex justify-between text-xs font-bold text-slate-500 dark:text-slate-400"><span>Nhiệt độ Máy phát PMG</span><span class="font-mono text-rose-500">°C</span></div>
+          <div class="flex items-baseline justify-between">
+            <span id="kpiTempWrap" class="mono-num text-2xl font-extrabold text-sky-500"><span id="kpiTemp">44</span>°C</span>
+            <span id="kpiTempNote" class="text-[11px] font-mono text-emerald-500">An toàn (&lt;85°C)</span>
+          </div>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400">Nếu tắt bảo vệ khi gió mạnh, dòng quá tải làm cuộn dây nóng đỏ &gt;130°C.</p>
+        </div>
+
+        <!-- 9. Acoustic Noise -->
+        <div class="glass-panel rounded-2xl p-3.5 space-y-1.5">
+          <div class="flex justify-between text-xs font-bold text-slate-500 dark:text-slate-400"><span>Độ ồn Khí động ước tính</span><span class="font-mono text-teal-500">dB(A)</span></div>
+          <div class="flex items-baseline justify-between">
+            <span class="mono-num text-2xl font-extrabold text-teal-500"><span id="kpiNoise">39.5</span> <span class="text-xs">dB</span></span>
+            <span id="kpiNoiseNote" class="text-[11px] font-mono text-teal-500">&lt; 45 dB (Êm ái)</span>
+          </div>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400">Đủ êm để lắp ngay trên mái nhà phố mà không làm phiền hàng xóm.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 2 INTERACTIVE CHARTS ==================== -->
+    <section id="charts" class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <div class="glass-panel rounded-2xl p-4 space-y-2">
+        <div>
+          <h3 class="text-sm font-extrabold">Biểu đồ 1: Công suất (W) &amp; 5 Vùng An Toàn (0–40 m/s)</h3>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400">Xanh liền: Chính hãng | Cam đứt: CFD Thực | Nền tô màu 5 vùng 2.5 / 14 / 25 / 35 m/s</p>
+        </div>
+        <div class="w-full h-[250px]"><canvas id="chartPower" class="w-full h-full"></canvas></div>
+      </div>
+
+      <div class="glass-panel rounded-2xl p-4 space-y-2">
+        <div>
+          <h3 class="text-sm font-extrabold">Biểu đồ 2: Hiệu suất Khí động C_p theo TSR (λ)</h3>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400">Đường đứt đỏ: Giới hạn vật lý Betz (0.593) • Chấm xanh: Điểm vận hành hiện tại</p>
+        </div>
+        <div class="w-full h-[250px]"><canvas id="chartCp" class="w-full h-full"></canvas></div>
+      </div>
+    </section>
+
+    <!-- ==================== ECONOMICS & APPLIANCES (VNĐ) ==================== -->
+    <section id="economics" class="glass-panel rounded-2xl p-4 sm:p-5 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-lg sm:text-xl font-extrabold">Quy Đổi Điện Năng Thực Tế &amp; Tiền Điện VNĐ</h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Tùy chỉnh giá điện EVN và số giờ gió hiệu dụng/ngày để ước tính tiết kiệm thực tế.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-3 text-xs font-semibold">
+          <label class="flex items-center gap-1.5">Giá điện: <input id="inEvnRate" type="number" value="3000" step="100" min="1500" max="5000" oninput="updateEconomics()" class="w-20 px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 font-mono text-emerald-500 font-bold" /> ₫/kWh</label>
+          <label class="flex items-center gap-1.5">Giờ gió/ngày: <input id="inWindHours" type="number" value="6" step="1" min="1" max="24" oninput="updateEconomics()" class="w-14 px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 font-mono text-cyan-500 font-bold" /> h</label>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div class="p-4 rounded-2xl bg-cyan-500/10 border border-cyan-500/25">
+          <div class="text-xs font-bold text-cyan-500">Sản lượng Điện ước tính</div>
+          <div class="mono-num text-2xl font-extrabold mt-1"><span id="econKwhYr">1,927</span> <span class="text-xs">kWh/năm</span></div>
+          <div class="text-[11px] font-mono text-slate-500 dark:text-slate-400"><span id="econKwhDay">5.3</span> kWh/ngày • <span id="econKwhMo">161</span> kWh/tháng</div>
+        </div>
+        <div class="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/25">
+          <div class="text-xs font-bold text-emerald-500">Tiết kiệm Tiền điện EVN</div>
+          <div class="mono-num text-2xl font-extrabold text-emerald-500 mt-1"><span id="econVndYr">5.781.600</span> <span class="text-xs">₫/năm</span></div>
+          <div class="text-[11px] font-mono text-slate-500 dark:text-slate-400">~<span id="econVndMo">481.800</span> VNĐ/tháng</div>
+        </div>
+        <div class="p-4 rounded-2xl bg-teal-500/10 border border-teal-500/25">
+          <div class="text-xs font-bold text-teal-500">Giảm phát thải CO₂</div>
+          <div class="mono-num text-2xl font-extrabold text-teal-500 mt-1"><span id="econCo2">1,310</span> <span class="text-xs">kg/năm</span></div>
+          <div class="text-[11px] font-mono text-slate-500 dark:text-slate-400">≈ Trồng <strong id="econTrees">62</strong> cây xanh</div>
+        </div>
+      </div>
+
+      <div class="space-y-2">
+        <div class="text-xs font-bold">Thiết bị gia đình chạy được đồng thời tại công suất hiện tại (<span id="econLiveW" class="mono-num text-cyan-500">880</span> W):</div>
+        <div id="applianceGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2"></div>
+      </div>
+    </section>
+
+    <!-- ==================== DESIGN THINKING & 5 CUSTOMER PAIN POINTS ==================== -->
+    <section id="design-thinking" class="space-y-4">
+      <div>
+        <span class="text-[11px] font-extrabold uppercase tracking-wider text-cyan-500">Thuyết Trình Môn Tư Duy Thiết Kế (Design Thinking)</span>
+        <h2 class="text-lg sm:text-xl font-extrabold">5 Bước Design Thinking &amp; Ma Trận Giải Tỏa 5 Nỗi Lo Khách Hàng</h2>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-5 gap-2.5 text-xs">
+        <div class="glass-panel rounded-2xl p-3.5 border-t-4 border-t-cyan-500 space-y-1"><div class="font-extrabold text-cyan-500">1. Thấu cảm</div><p class="text-slate-600 dark:text-slate-300">Khách hàng đô thị muốn dùng điện gió mái nhà nhưng sợ ồn, sợ gió phố yếu &amp; đổi hướng liên tục.</p></div>
+        <div class="glass-panel rounded-2xl p-3.5 border-t-4 border-t-amber-500 space-y-1"><div class="font-extrabold text-amber-500">2. Xác định vấn đề</div><p class="text-slate-600 dark:text-slate-300">Tuabin 3 cánh thẳng (HAWT) quay quá nhanh (TSR 6–8) gây tiếng rít 65 dB và cần đuôi dài nguy hiểm.</p></div>
+        <div class="glass-panel rounded-2xl p-3.5 border-t-4 border-t-emerald-500 space-y-1"><div class="font-extrabold text-emerald-500">3. Ý tưởng Xoắn Ốc</div><p class="text-slate-600 dark:text-slate-300">Phỏng sinh học vỏ ốc &amp; trục vít Archimedes: 3 cánh xoắn 120° vừa đẩy (+P) vừa hút (-P), tự xoay đón gió.</p></div>
+        <div class="glass-panel rounded-2xl p-3.5 border-t-4 border-t-purple-500 space-y-1"><div class="font-extrabold text-purple-500">4. Tạo mẫu Khung 2 Đầu</div><p class="text-slate-600 dark:text-slate-300">Khung ngắn cố định chắc cả đầu trước lẫn đầu sau, góc cánh 60°, phanh điều tốc từ 14 m/s &amp; khóa ở 25 m/s.</p></div>
+        <div class="glass-panel rounded-2xl p-3.5 border-t-4 border-t-rose-500 space-y-1"><div class="font-extrabold text-rose-500">5. Kiểm chứng</div><p class="text-slate-600 dark:text-slate-300">Đạt &lt;45 dB, khởi động 2.5 m/s, chịu bão 35 m/s, minh bạch cả số liệu hãng lẫn CFD thực nghiệm.</p></div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 text-xs">
+        <div class="glass-panel rounded-2xl p-3.5 flex flex-col justify-between space-y-2.5">
+          <div class="space-y-1"><div class="text-[10px] font-extrabold text-rose-500 uppercase">Nỗi lo #1: Sợ ồn</div><div class="font-bold">"Lắp mái nhà có ồn làm phiền hàng xóm?"</div><p class="text-[11px] text-slate-500 dark:text-slate-400">TSR thấp &amp; xả áp hình loa kèn giữ độ ồn luôn &lt; 45 dB.</p></div>
+          <button onclick="proofScenario('standard', 3)" class="w-full py-1.5 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-500 font-bold transition">⚡ Kiểm chứng ngay</button>
+        </div>
+        <div class="glass-panel rounded-2xl p-3.5 flex flex-col justify-between space-y-2.5">
+          <div class="space-y-1"><div class="text-[10px] font-extrabold text-rose-500 uppercase">Nỗi lo #2: Gió yếu phố thị</div><div class="font-bold">"Gió nhẹ nhà phố liệu có quay nổi?"</div><p class="text-[11px] text-slate-500 dark:text-slate-400">Đòn kép Đẩy + Hút giúp tự khởi động ngay từ 2.5 m/s.</p></div>
+          <button onclick="proofScenario('urban', 2)" class="w-full py-1.5 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-500 font-bold transition">⚡ Kiểm chứng ngay</button>
+        </div>
+        <div class="glass-panel rounded-2xl p-3.5 flex flex-col justify-between space-y-2.5">
+          <div class="space-y-1"><div class="text-[10px] font-extrabold text-rose-500 uppercase">Nỗi lo #3: Bão bay cánh</div><div class="font-bold">"Bão lớn có gãy cánh bay trúng người?"</div><p class="text-[11px] text-slate-500 dark:text-slate-400">Phanh từ 14 m/s, dừng hẳn 0 RPM ở 25 m/s, chịu bão 35 m/s.</p></div>
+          <button onclick="proofScenario('storm30', 5)" class="w-full py-1.5 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-500 font-bold transition">⚡ Kiểm chứng ngay</button>
+        </div>
+        <div class="glass-panel rounded-2xl p-3.5 flex flex-col justify-between space-y-2.5">
+          <div class="space-y-1"><div class="text-[10px] font-extrabold text-rose-500 uppercase">Nỗi lo #4: Thổi phồng</div><div class="font-bold">"Công suất thực tế có như quảng cáo?"</div><p class="text-[11px] text-slate-500 dark:text-slate-400">Công cụ cho phép bật đối chiếu trực tiếp Chính hãng vs CFD.</p></div>
+          <button onclick="setPhysicsModel('cfd'); document.getElementById('charts').scrollIntoView({behavior:'smooth'});" class="w-full py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-500 font-bold transition">⚡ Đối chiếu CFD</button>
+        </div>
+        <div class="glass-panel rounded-2xl p-3.5 flex flex-col justify-between space-y-2.5">
+          <div class="space-y-1"><div class="text-[10px] font-extrabold text-rose-500 uppercase">Nỗi lo #5: Xấu kiến trúc</div><div class="font-bold">"Lắp lên có thô kệch &amp; hại chim?"</div><p class="text-[11px] text-slate-500 dark:text-slate-400">Thiết kế điêu khắc gọn 1.5m, không có lưỡi sắc quay nhanh.</p></div>
+          <button onclick="proofScenario('standard', 1)" class="w-full py-1.5 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-500 font-bold transition">⚡ Xem 3D ngay</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 16-TERM SEARCHABLE GLOSSARY ==================== -->
+    <section id="glossary" class="glass-panel rounded-2xl p-4 sm:p-5 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-lg sm:text-xl font-extrabold">Từ Điển Thuật Ngữ &amp; Ký Hiệu Chuyên Ngành</h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Giải thích dễ hiểu kèm mốc chuẩn 2.5 / 14 / 25 / 35 m/s.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5">
+          <input id="glossarySearch" type="text" placeholder="Tìm thuật ngữ..." oninput="renderGlossary()"
+            class="px-3 py-1.5 rounded-xl text-xs bg-slate-100 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 focus:outline-none focus:border-cyan-500 w-44 sm:w-52" />
+          <button onclick="setGlossaryCat('all')" id="gcat_all" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-cyan-500 text-slate-950">Tất cả</button>
+          <button onclick="setGlossaryCat('aero')" id="gcat_aero" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-200 dark:bg-slate-800">Khí động</button>
+          <button onclick="setGlossaryCat('safe')" id="gcat_safe" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-200 dark:bg-slate-800">An toàn</button>
+          <button onclick="setGlossaryCat('elec')" id="gcat_elec" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-200 dark:bg-slate-800">Điện/Cơ</button>
+        </div>
+      </div>
+      <div id="glossaryGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5"></div>
+    </section>
+
+  </main>
+
+  <footer class="max-w-[1480px] mx-auto px-5 py-5 text-center text-xs text-slate-500 dark:text-slate-400 border-t border-slate-200 dark:border-slate-800">
+    LIAM F1 SIMULATOR V3 — The Archimedes Spiral Wind Turbine (ASWT) • Hệ Thống An Toàn 5 Vùng (2.5 / 14 / 25 / 35 m/s) &amp; Design Thinking.
+  </footer>
+
+  <!-- ==================== JAVASCRIPT ENGINE ==================== -->
+  <script>
+    // =========================================================================
+    // 1. STATE & CONSTANTS
+    // =========================================================================
+    const RHO = 1.225;
+    const RADIUS = 0.75; // Diameter = 1.5 m
+    const AREA = Math.PI * RADIUS * RADIUS;
+    const BETZ = 0.593;
+
+    const NOSE_INFO = {
+      standard: { label: 'Mũi nhọn chuẩn F1', eff: 1.00, noise: 0.0, thrust: 1.00, turb: 0.05 },
+      aero:     { label: 'Mũi kéo dài khí động', eff: 1.04, noise: -2.0, thrust: 0.94, turb: 0.02 },
+      blunt:    { label: 'Mũi tù', eff: 0.87, noise: 4.5, thrust: 1.15, turb: 0.55 },
+      none:     { label: 'Không mũi gió', eff: 0.76, noise: 9.0, thrust: 1.28, turb: 0.95 }
+    };
+
+    const STATE = {
+      model: 'brochure',      // 'brochure' | 'cfd'
+      windSpeed: 12.0,        // 0..40 m/s
+      windDir: 0,             // -180..180 deg
+      autoYaw: true,
+      turbineYaw: 0,
+      bladeAngle: 60,         // 30..75 deg
+      noseCone: 'standard',
+      safetyOn: true,
+      timeScale: 1.0,
+      paused: false,
+      viewMode: 'split',      // 'split' | '3d' | '2d'
+      tab2D: 'loupe',         // 'loupe' | 'axial' | 'front'
+      bladeMode: 'xray',      // 'xray' | 'solid' | 'cfd'
+      spotlightOn: true,      // Spotlight 1 Air Packet
+      touchLock3D: false,
+      step: 1,
+      autoNarrateTimer: null,
+      glossaryCat: 'all',
+      rotorAngle: 0,          // Synced angle for 3D & 2D
+      flowClock: 0,           // Continuous smooth clock for comets & 2D packets
+      telemetry: {}
+    };
+
+    // =========================================================================
+    // 2. 5-ZONE SAFETY PHYSICS ENGINE (2.5 / 14 / 25 / 35 m/s)
+    // =========================================================================
+    function calcPhysics(V, model, bladeDeg, noseKey, yawDiffDeg, safetyOn) {
+      const v = Math.max(0, Number(V) || 0);
+      const nose = NOSE_INFO[noseKey] || NOSE_INFO.standard;
+      const dAng = bladeDeg - 60;
+      const bladeEff = Math.max(0.42, Math.exp(-(dAng * dAng) / (2 * 22 * 22)));
+      const dragShare = Math.min(0.75, Math.max(0.25, 0.42 - dAng * 0.008));
+      const liftShare = 1 - dragShare;
+
+      const absYaw = Math.min(180, Math.abs(yawDiffDeg));
+      const yawEff = absYaw < 85 ? Math.max(0.08, Math.pow(Math.cos(absYaw * Math.PI / 180), 1.55)) : 0.05;
+
+      const pWind = 0.5 * RHO * AREA * v * v * v;
+      const peakCp = model === 'brochure' ? 0.51 : 0.295;
+      const ratedCap = model === 'brochure' ? 1500 : 830;
+
+      // Structural load % relative to Survival Speed 35 m/s (v^2 scaling)
+      const qDyn = 0.5 * RHO * v * v * AREA;
+      const qSurvival = 0.5 * RHO * 35 * 35 * AREA;
+      const axialThrust = qDyn * 0.62 * nose.thrust * (1 + dAng * 0.008);
+      const structLoadPct = (qDyn / qSurvival) * 100 * nose.thrust;
+
+      let zone = 2; // 1..5
+      let zoneLabel = 'Vùng 2: MPPT Tối ưu';
+      let isDanger = false;
+      let dangerTitle = '';
+      let dangerDesc = '';
+      let rpm = 0, power = 0, cp = 0, tsr = 0, torque = 0, brakePct = 0, temp = 28;
+
+      if (v < 2.5) {
+        // ZONE 1: STANDBY
+        zone = 1;
+        zoneLabel = 'Vùng 1: Chờ gió (<2.5 m/s)';
+        rpm = 0; power = 0; cp = 0; tsr = 0; torque = 0; brakePct = 0; temp = 26;
+      } else if (v < 14.0) {
+        // ZONE 2: OPTIMAL MPPT (2.5 - 13.9 m/s)
+        zone = 2;
+        zoneLabel = 'Vùng 2: MPPT Tối ưu';
+        const ramp = Math.min(1, Math.pow((v - 2.0) / 6.5, 0.52));
+        const rawCp = peakCp * ramp * bladeEff * nose.eff * yawEff;
+        power = Math.min(ratedCap * 0.97, pWind * rawCp);
+        cp = pWind > 1 ? Math.min(BETZ - 0.02, power / pWind) : 0;
+        tsr = Math.max(0.5, (2.02 - dAng * 0.01) * (0.65 + 0.35 * ramp) * (0.5 + 0.5 * yawEff));
+        const omega = (tsr * v) / RADIUS;
+        rpm = Math.min(392, (omega * 60) / (2 * Math.PI));
+        torque = omega > 0.1 ? power / omega : 0;
+        brakePct = 0;
+        temp = 30 + (power / 1500) * 24;
+      } else if (v < 25.0) {
+        // ZONE 3: ACTIVE ELECTRONIC BRAKING (14.0 - 24.9 m/s)
+        zone = 3;
+        if (safetyOn) {
+          zoneLabel = 'Vùng 3: Phanh Điều Tốc (14–25 m/s)';
+          brakePct = Math.round(15 + ((v - 14) / 11) * 80); // 15% -> 95%
+          rpm = Math.round((385 + ((v - 14) / 11) * 15) * (0.6 + 0.4 * yawEff)); // Held steady 385-400 RPM
+          power = Math.round(ratedCap * bladeEff * nose.eff * yawEff);
+          cp = pWind > 1 ? power / pWind : 0;
+          const omega = (rpm * 2 * Math.PI) / 60;
+          tsr = (omega * RADIUS) / v;
+          torque = omega > 0.1 ? power / omega : 0;
+          temp = 54 + ((v - 14) / 11) * 24; // 54 -> 78°C safe
+        } else {
+          // UNPROTECTED OVERSPEED!
+          zoneLabel = 'NGUY HIỂM: QUÁ TỐC (TẮT BẢO VỆ)';
+          isDanger = true;
+          dangerTitle = 'CẢNH BÁO QUÁ TỐC (>400 RPM) & QUÁ NHIỆT MÁY PHÁT!';
+          dangerDesc = `Bảo vệ đang TẮT ở gió ${v.toFixed(1)} m/s! Không có phanh điện từ hãm tốc, cánh quay điên cuồng và cuộn dây PMG nóng đỏ >130°C!`;
+          brakePct = 0;
+          tsr = Math.min(2.65, 2.15 * bladeEff * nose.eff);
+          const omega = (tsr * v) / RADIUS;
+          rpm = Math.min(920, (omega * 60) / (2 * Math.PI));
+          cp = peakCp * bladeEff * nose.eff * yawEff * 0.8;
+          power = Math.min(model === 'brochure' ? 3200 : 2100, pWind * cp);
+          torque = omega > 0.1 ? power / omega : 0;
+          temp = Math.min(172, 115 + (v - 14) * 5.2);
+        }
+      } else if (v <= 35.0) {
+        // ZONE 4: CUT-OUT & SURVIVAL SAFE PARK (25.0 - 35.0 m/s)
+        zone = 4;
+        if (safetyOn) {
+          zoneLabel = 'Vùng 4: ĐÃ KHÓA PHANH DỪNG (0 RPM)';
+          brakePct = 100;
+          rpm = 0;
+          power = 0;
+          cp = 0;
+          tsr = 0;
+          torque = 0;
+          temp = 38;
+        } else {
+          zoneLabel = 'PHÁ HỦY: QUÁ TỐC TRONG BÃO!';
+          isDanger = true;
+          dangerTitle = 'PHÁ HỦY NGHIÊM TRỌNG: QUÁ TỐC TRONG BÃO LỚN!';
+          dangerDesc = `Gió bão ${v.toFixed(1)} m/s nhưng bảo vệ bị TẮT! Lực ly tâm phá hủy ổ bi, rung dữ dội khung 2 đầu và cháy máy phát!`;
+          brakePct = 0;
+          rpm = Math.min(980, 680 + (v - 25) * 30);
+          power = model === 'brochure' ? 3400 : 2200;
+          temp = 178;
+        }
+      } else {
+        // ZONE 5: EXCEEDING SURVIVAL SPEED (> 35.0 m/s)
+        zone = 5;
+        zoneLabel = 'Vùng 5: VƯỢT NGƯỠNG CHỊU BÃO (>35 m/s)';
+        isDanger = true;
+        dangerTitle = 'CẢNH BÁO SIÊU BÃO: VƯỢT NGƯỠNG CHỊU ĐỰNG KẾT CẤU (35 m/s)!';
+        dangerDesc = `Gió ${v.toFixed(1)} m/s (${(v*3.6).toFixed(0)} km/h) vượt giới hạn Survival Speed 35 m/s! Tải trọng kết cấu đạt ${Math.round(structLoadPct)}% (>100%), nguy cơ cong trục, nứt cánh ngay cả khi đã khóa phanh!`;
+        if (safetyOn) {
+          brakePct = 100; rpm = 0; power = 0; temp = 42;
+        } else {
+          brakePct = 0; rpm = 990; power = 3500; temp = 185;
+        }
+      }
+
+      let noise = 24;
+      if (v >= 2.5) {
+        noise = 26 + (rpm / 400) * 14.5 + (v / 40) * 5.5 + nose.noise + (isDanger ? 15 : 0);
+      }
+      noise = Math.max(22, Math.min(85, noise));
+
+      return {
+        v, zone, zoneLabel, isDanger, dangerTitle, dangerDesc,
+        power, rpm, cp, tsr, torque, brakePct, temp, noise,
+        axialThrust, structLoadPct, dragShare, liftShare,
+        flFdRatio: liftShare / Math.max(0.1, dragShare),
+        turb: nose.turb
+      };
+    }
+
+    function updateTelemetry() {
+      const yawDiff = STATE.windDir - STATE.turbineYaw;
+      const p = calcPhysics(STATE.windSpeed, STATE.model, STATE.bladeAngle, STATE.noseCone, yawDiff, STATE.safetyOn);
+      const altKey = STATE.model === 'brochure' ? 'cfd' : 'brochure';
+      const pAlt = calcPhysics(STATE.windSpeed, altKey, STATE.bladeAngle, STATE.noseCone, yawDiff, STATE.safetyOn);
+      STATE.telemetry = { ...p, altPower: pAlt.power, altKey };
+
+      renderTelemetryUI();
+      updateEconomics();
+      drawCharts();
+    }
+
+    function renderTelemetryUI() {
+      const t = STATE.telemetry;
+
+      // HUD & Pointer
+      document.getElementById('hudWind').textContent = STATE.windSpeed.toFixed(1);
+      document.getElementById('hudWindDir').textContent = `${STATE.windDir}°`;
+      document.getElementById('hudRpm').textContent = Math.round(t.rpm);
+      document.getElementById('hudBrake').textContent = `${t.brakePct}%`;
+      document.getElementById('zonePointer').style.left = `${(STATE.windSpeed / 40) * 100}%`;
+
+      // Zone Color Styling
+      const zColors = {
+        1: 'bg-slate-500/20 text-slate-400 border-slate-500/30',
+        2: 'bg-emerald-500/15 text-emerald-500 border-emerald-500/30',
+        3: 'bg-amber-500/20 text-amber-500 border-amber-500/40',
+        4: 'bg-orange-500/20 text-orange-500 border-orange-500/40',
+        5: 'bg-red-600 text-white border-red-400 animate-pulse'
+      };
+      const zCls = t.isDanger ? zColors[5] : (zColors[t.zone] || zColors[2]);
+      const b3d = document.getElementById('badge3DZone');
+      b3d.className = `px-2 py-0.5 rounded-md text-[10px] font-extrabold border ${zCls}`;
+      b3d.textContent = t.zoneLabel;
+      const zTag = document.getElementById('zoneStatusTag');
+      zTag.className = `text-[11px] font-extrabold px-2.5 py-1 rounded-lg border ${zCls}`;
+      zTag.textContent = t.zoneLabel;
+
+      // Danger Banner
+      const dBan = document.getElementById('dangerBanner');
+      if (t.isDanger) {
+        dBan.classList.remove('hidden');
+        document.getElementById('dangerTitle').textContent = t.dangerTitle;
+        document.getElementById('dangerDesc').textContent = t.dangerDesc;
+        document.getElementById('btnEmergencyFix').classList.toggle('hidden', STATE.safetyOn);
+      } else {
+        dBan.classList.add('hidden');
+      }
+
+      // KPIs
+      document.getElementById('kpiPower').textContent = Math.round(t.power).toLocaleString('vi-VN');
+      document.getElementById('kpiPowerAlt').textContent = `${t.altKey === 'cfd' ? 'CFD' : 'Hãng'}: ~${Math.round(t.altPower).toLocaleString('vi-VN')} W`;
+      document.getElementById('barPower').style.width = `${Math.min(100, t.power / 1500 * 100)}%`;
+
+      document.getElementById('kpiRpm').textContent = Math.round(t.rpm);
+      document.getElementById('kpiRpmWrap').className = `mono-num text-2xl font-extrabold ${t.rpm > 400 ? 'text-red-500' : 'text-emerald-500'}`;
+      document.getElementById('barRpm').style.width = `${Math.min(100, t.rpm / 450 * 100)}%`;
+      document.getElementById('barRpm').className = `h-full ${t.rpm > 400 ? 'bg-red-500' : 'bg-emerald-500'}`;
+
+      document.getElementById('kpiBrake').textContent = t.brakePct;
+      document.getElementById('kpiStructLoad').textContent = `Khung 2 đầu: ${Math.round(t.structLoadPct)}%`;
+      document.getElementById('barBrake').style.width = `${t.brakePct}%`;
+      document.getElementById('kpiBrakeDesc').textContent = t.zone === 4 && STATE.safetyOn
+        ? `ĐÃ KHÓA PHANH AN TOÀN (0 RPM) — Khung 2 đầu chịu tải bão tĩnh ${Math.round(t.structLoadPct)}%.`
+        : (t.zone === 3 && STATE.safetyOn ? `Đang siết phanh điện từ ${t.brakePct}% qua Dump Load để ghìm tốc độ ≤ 400 RPM.` : 'Phanh điện từ siết từ 14 m/s và khóa dừng 100% tại 25 m/s.');
+
+      document.getElementById('kpiTorque').textContent = t.torque.toFixed(1);
+      document.getElementById('kpiCp').textContent = t.cp.toFixed(2);
+      document.getElementById('kpiTsr').textContent = t.tsr.toFixed(2);
+      document.getElementById('kpiFlFd').textContent = t.flFdRatio.toFixed(2);
+      document.getElementById('kpiFa').textContent = Math.round(t.axialThrust);
+
+      document.getElementById('kpiTemp').textContent = Math.round(t.temp);
+      document.getElementById('kpiTempWrap').className = `mono-num text-2xl font-extrabold ${t.temp > 90 ? 'text-red-500' : 'text-sky-500'}`;
+      document.getElementById('kpiTempNote').textContent = t.temp > 90 ? 'QUÁ NHIỆT NGUY HIỂM!' : 'An toàn (<85°C)';
+
+      document.getElementById('kpiNoise').textContent = t.noise.toFixed(1);
+      document.getElementById('kpiNoiseNote').textContent = t.noise < 45 ? '< 45 dB (Êm ái)' : (t.noise < 56 ? 'Ồn nhẹ' : 'Ồn cao bất thường!');
+
+      document.getElementById('modelPill').textContent = `Mô hình: ${STATE.model === 'brochure' ? 'Chính hãng The Archimedes' : 'CFD Thực nghiệm (Học thuật)'}`;
+    }
+
+    // =========================================================================
+    // 3. 5-STEP ELI5 + ENGINEER NARRATOR
+    // =========================================================================
+    const STEPS = {
+      1: {
+        title: 'Bước 1: Đón gió thông minh & Mũi nón rẽ luồng',
+        look: 'Nhìn dải sáng vàng neon (Gói gió Spotlight) bay thẳng từ trước vào chóp mũi nón, rồi tẽ mượt thành 3 nhánh chui vào 3 khe xoắn.',
+        happen: 'Giống đầu tàu cao tốc rẽ nước, mũi nón triệt tiêu vùng khí chết ở tâm trục. Hình phễu loa kèn giúp tuabin tự xoay mũi đón gió (Passive Yaw) mà không cần motor hay đuôi dài.',
+        why: 'Giải quyết nỗi đau gió đô thị đổi hướng liên tục giữa các tòa nhà mà vẫn gọn gàng, thẩm mỹ.',
+        cam: 'front', tab2d: 'axial', speed: 0.25
+      },
+      2: {
+        title: 'Bước 2: Gió chui vào 3 khe xoắn — Đòn kép ĐẨY & HÚT',
+        look: 'Xem khung 2D "Kính Lúp 1 Khe Cánh": Gói gió chui vào máng cong, mặt dưới lóe CAM (+P Lực Đẩy), mặt lưng lóe XANH CYAN (-P Lực Hút).',
+        happen: 'Gió đập vào mặt lõm tạo lực đẩy mạnh (như máng trượt nước), đồng thời khí trượt nhanh qua lưng cánh tạo lực hút (như cánh máy bay). Hợp lực tiếp tuyến Ft quay trực tiếp trục!',
+        why: 'Nhờ đòn kép Đẩy + Hút, Liam F1 có mô-men khởi động cực lớn, tự quay phát điện ngay từ gió nhẹ 2.5 m/s.',
+        cam: 'gap', tab2d: 'loupe', speed: 0.25
+      },
+      3: {
+        title: 'Bước 3: Góc mở cánh 60° & Bí mật hình loa kèn êm < 45 dB',
+        look: 'Quan sát 3 lá cánh mở rộng từ tâm ra mép ngoài 1.5m và dải gió tím thoát êm ra phía sau.',
+        happen: 'Không khí đi vào hẹp, đi ra rộng nên giảm áp từ từ. Cánh quay chậm (TSR ~2) thay vì chém gió tốc độ cao (TSR 6–8) như tuabin 3 cánh thẳng.',
+        why: 'Triệt tiêu tiếng rít đầu cánh — độ ồn dưới 45 dB (êm hơn thư viện), lắp ngay trên mái nhà phố không làm phiền hàng xóm và an toàn cho chim.',
+        cam: 'iso', tab2d: 'front', speed: 1.0
+      },
+      4: {
+        title: 'Bước 4: Khung đỡ ngắn 2 đầu & Trục máy phát trực tiếp',
+        look: 'Nhìn khung vòng cung ngắn ôm sát bên dưới rotor, vươn lên giữ chặt cả ĐẦU TRƯỚC (bạc đạn mũi) và ĐẦU SAU (máy phát PMG).',
+        happen: 'Lực gió đẩy dọc trục Fa có xu hướng ép cánh về sau, nhưng bị khung 2 đầu chặn giữ và chia đều tải, loại bỏ hiện tượng rung lắc trục treo 1 đầu.',
+        why: 'Tăng tuổi thọ cơ khí trên mái nhà nhiều gió giật và giúp kích thước tổng thể cực kỳ nhỏ gọn.',
+        cam: 'side', tab2d: 'axial', speed: 0.25
+      },
+      5: {
+        title: 'Bước 5: Lá chắn an toàn 3 tầng (14 → 25 → 35 m/s)',
+        look: 'Kéo gió lên 16 m/s (vòng phanh hổ phách phát sáng ở máy phát sau) rồi lên 30 m/s (cánh dừng hẳn 0 RPM).',
+        happen: 'Từ 14 m/s, phanh điện từ siết dần ghìm tốc độ ≤ 400 RPM. Đạt 25 m/s, cắt tải & khóa phanh dừng hẳn 0 RPM để chịu bão tĩnh an toàn đến 35 m/s (~126 km/h).',
+        why: 'Giải tỏa hoàn toàn nỗi sợ lớn nhất của khách hàng: bão lớn có làm gãy cánh bay trúng người hay cháy máy không?',
+        cam: 'iso', tab2d: 'loupe', speed: 1.0
+      }
+    };
+
+    function selectStep(n, autoAdjust = true) {
+      STATE.step = n;
+      const s = STEPS[n];
+      document.getElementById('stepBadge').textContent = `Bước ${n} / 5`;
+      document.getElementById('stepTitle').textContent = s.title;
+      document.getElementById('stepLook').textContent = s.look;
+      document.getElementById('stepHappen').textContent = s.happen;
+      document.getElementById('stepWhy').textContent = s.why;
+
+      for (let i = 1; i <= 5; i++) {
+        document.getElementById(`sPill${i}`).className = i === n
+          ? 'py-1 rounded-lg text-[11px] font-extrabold border border-cyan-500 bg-cyan-500 text-slate-950 shadow transition'
+          : 'py-1 rounded-lg text-[11px] font-extrabold border border-slate-300 dark:border-slate-700 hover:border-cyan-400 transition';
+      }
+      if (autoAdjust) {
+        setCamPreset(s.cam);
+        set2DTab(s.tab2d);
+        setTimeScale(s.speed);
+      }
+    }
+
+    function nextStep() { selectStep(STATE.step >= 5 ? 1 : STATE.step + 1); }
+    function prevStep() { selectStep(STATE.step <= 1 ? 5 : STATE.step - 1); }
+
+    function toggleAutoNarrate() {
+      const btn = document.getElementById('btnAutoNarrate');
+      if (STATE.autoNarrateTimer) {
+        clearInterval(STATE.autoNarrateTimer);
+        STATE.autoNarrateTimer = null;
+        btn.textContent = '▶ Tự giảng';
+        btn.className = 'py-2 rounded-xl bg-cyan-500 hover:bg-cyan-600 text-slate-950 shadow transition';
+      } else {
+        btn.textContent = '⏸ Dừng';
+        btn.className = 'py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 shadow transition';
+        STATE.autoNarrateTimer = setInterval(nextStep, 6000);
+      }
+    }
+
+    function setLiveChange(msg) {
+      document.getElementById('liveChangeText').textContent = msg;
+    }
+
+    // =========================================================================
+    // 4. THREE.JS 3D ENGINE (ANIMATED FLOW COMETS + SPOTLIGHT PACKET + BRAKE RING)
+    // =========================================================================
+    let scene, camera, renderer, webglOK = false;
+    let yawGroup, rotorGroup, bladesGroup, noseGroup, frameGroup, pmgMesh, brakeRingMesh, cometsGroup;
+    let comets = [];
+    let spotlightComet = null;
+    let isDragging = false, prevX = 0, prevY = 0;
+    let camTheta = 0.65, camPhi = 1.18, camDist = 6.0;
+    let targetTheta = 0.65, targetPhi = 1.18, targetDist = 6.0;
+
+    const TRAIL_SEGS = 14;
+
+    function initThreeJS() {
+      const container = document.getElementById('threeContainer');
+      try {
+        renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        webglOK = true;
+      } catch (e) {
+        document.getElementById('webglFallback').classList.remove('hidden');
+        document.getElementById('spotlightCallout').classList.add('hidden');
+        return;
+      }
+
+      scene = new THREE.Scene();
+      camera = new THREE.PerspectiveCamera(42, (container.clientWidth || 500) / (container.clientHeight || 360), 0.1, 100);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(container.clientWidth || 500, container.clientHeight || 360);
+      container.appendChild(renderer.domElement);
+
+      scene.add(new THREE.AmbientLight(0xffffff, 0.72));
+      const d1 = new THREE.DirectionalLight(0xffffff, 0.95); d1.position.set(6, 10, 7); scene.add(d1);
+      const d2 = new THREE.DirectionalLight(0x06b6d4, 0.65); d2.position.set(-7, 3, -6); scene.add(d2);
+
+      const grid = new THREE.GridHelper(12, 24, 0x06b6d4, 0x1e293b);
+      grid.position.y = -2.1; grid.material.opacity = 0.28; grid.material.transparent = true;
+      scene.add(grid);
+
+      // Fixed Mast + Yaw Collar
+      const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.14, 1.45, 20), new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.7, roughness: 0.3 }));
+      mast.position.y = -1.38; scene.add(mast);
+      const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.2, 24), new THREE.MeshStandardMaterial({ color: 0x06b6d4, metalness: 0.5, roughness: 0.3 }));
+      collar.position.y = -0.7; scene.add(collar);
+
+      yawGroup = new THREE.Group();
+      scene.add(yawGroup);
+
+      buildShort2EndFrame();
+
+      rotorGroup = new THREE.Group();
+      rotorGroup.position.set(0, 0.65, 0);
+      yawGroup.add(rotorGroup);
+
+      // Horizontal Shaft spanning both ends
+      const shaftGeo = new THREE.CylinderGeometry(0.055, 0.055, 2.38, 16);
+      shaftGeo.rotateX(Math.PI / 2);
+      rotorGroup.add(new THREE.Mesh(shaftGeo, new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.85, roughness: 0.2 })));
+
+      bladesGroup = new THREE.Group();
+      rotorGroup.add(bladesGroup);
+      rebuildSpiralBlades();
+
+      noseGroup = new THREE.Group();
+      noseGroup.position.set(0, 0, 1.14);
+      rotorGroup.add(noseGroup);
+      rebuildNoseCone();
+
+      // Animated Flow Comets Group
+      cometsGroup = new THREE.Group();
+      scene.add(cometsGroup);
+      initFlowComets();
+
+      // Pointer Orbit & Zoom
+      const dom = renderer.domElement;
+      dom.addEventListener('pointerdown', (e) => {
+        if (STATE.touchLock3D && e.pointerType === 'touch') return;
+        isDragging = true; prevX = e.clientX; prevY = e.clientY;
+      });
+      window.addEventListener('pointermove', (e) => {
+        if (!isDragging) return;
+        const dx = e.clientX - prevX, dy = e.clientY - prevY;
+        prevX = e.clientX; prevY = e.clientY;
+        targetTheta -= dx * 0.008;
+        targetPhi = Math.max(0.22, Math.min(Math.PI - 0.35, targetPhi - dy * 0.008));
+      });
+      window.addEventListener('pointerup', () => { isDragging = false; });
+      dom.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        targetDist = Math.max(3.0, Math.min(10.5, targetDist + e.deltaY * 0.004));
+      }, { passive: false });
+
+      new ResizeObserver(() => resize3D()).observe(container);
+    }
+
+    function resize3D() {
+      const c = document.getElementById('threeContainer');
+      if (!webglOK || !renderer || !camera || !c || c.clientWidth === 0) return;
+      camera.aspect = c.clientWidth / c.clientHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(c.clientWidth, c.clientHeight);
+    }
+
+    function buildShort2EndFrame() {
+      frameGroup = new THREE.Group();
+      yawGroup.add(frameGroup);
+      const mat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.72, roughness: 0.3 });
+
+      const curve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0, 0.65, 1.18),
+        new THREE.Vector3(0, -0.25, 1.12),
+        new THREE.Vector3(0, -0.68, 0.52),
+        new THREE.Vector3(0, -0.70, 0.0),
+        new THREE.Vector3(0, -0.68, -0.55),
+        new THREE.Vector3(0, -0.20, -1.14),
+        new THREE.Vector3(0, 0.65, -1.18)
+      ]);
+      frameGroup.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 44, 0.085, 12, false), mat));
+
+      // Front Bearing
+      const fb = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.16, 20), new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.8, roughness: 0.25 }));
+      fb.rotation.x = Math.PI / 2; fb.position.set(0, 0.65, 1.14);
+      frameGroup.add(fb);
+
+      // Rear PMG Generator
+      const pmgGeo = new THREE.CylinderGeometry(0.27, 0.25, 0.34, 24);
+      pmgGeo.rotateX(Math.PI / 2);
+      pmgMesh = new THREE.Mesh(pmgGeo, new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.65, roughness: 0.35, emissive: new THREE.Color(0x000000) }));
+      pmgMesh.position.set(0, 0.65, -1.18);
+      frameGroup.add(pmgMesh);
+
+      // Glowing Electromagnetic Brake Ring around Rear PMG
+      const ringGeo = new THREE.TorusGeometry(0.35, 0.035, 12, 32);
+      brakeRingMesh = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: 0xf59e0b, transparent: true, opacity: 0 }));
+      brakeRingMesh.position.set(0, 0.65, -1.08);
+      frameGroup.add(brakeRingMesh);
+    }
+
+    function rebuildSpiralBlades() {
+      if (!webglOK) return;
+      while (bladesGroup.children.length > 0) {
+        const obj = bladesGroup.children[0];
+        if (obj.geometry) obj.geometry.dispose();
+        bladesGroup.remove(obj);
+      }
+
+      const angRad = STATE.bladeAngle * Math.PI / 180;
+      const maxR = 0.66 + Math.sin(angRad) * 0.62;
+      const lenZ = 1.85;
+      const uSteps = 26, vSteps = 10, turns = 0.62;
+
+      for (let b = 0; b < 3; b++) {
+        const offset = (b * Math.PI * 2) / 3;
+        const pos = [], col = [], idx = [], edgePts = [];
+
+        for (let i = 0; i <= uSteps; i++) {
+          const u = i / uSteps;
+          const z = lenZ * 0.5 - u * lenZ;
+          const rOut = 0.08 + Math.pow(u, 0.85) * maxR;
+          const th = offset + u * Math.PI * 2 * turns;
+          for (let j = 0; j <= vSteps; j++) {
+            const v = j / vSteps;
+            const r = 0.06 + v * (rOut - 0.06);
+            const cup = Math.sin(v * Math.PI) * 0.12 * u;
+            const px = r * Math.cos(th), py = r * Math.sin(th), pz = z + cup;
+            pos.push(px, py, pz);
+            if (j === vSteps) edgePts.push(new THREE.Vector3(px, py, pz));
+
+            if (STATE.bladeMode === 'cfd') {
+              col.push(0.96 - v * 0.42, 0.48 + v * 0.38, 0.14 + v * 0.82);
+            } else {
+              col.push(0.92, 0.96, 1.0);
+            }
+          }
+        }
+        for (let i = 0; i < uSteps; i++) {
+          for (let j = 0; j < vSteps; j++) {
+            const a = i * (vSteps + 1) + j, bI = (i + 1) * (vSteps + 1) + j;
+            const cI = (i + 1) * (vSteps + 1) + (j + 1), dI = i * (vSteps + 1) + (j + 1);
+            idx.push(a, bI, dI, bI, cI, dI);
+          }
+        }
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+        geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+        geo.setIndex(idx);
+        geo.computeVertexNormals();
+
+        const isXray = STATE.bladeMode === 'xray';
+        const mat = new THREE.MeshStandardMaterial({
+          vertexColors: true,
+          side: THREE.DoubleSide,
+          roughness: 0.22,
+          metalness: 0.12,
+          transparent: isXray,
+          opacity: isXray ? 0.48 : 1.0,
+          depthWrite: !isXray
+        });
+        bladesGroup.add(new THREE.Mesh(geo, mat));
+
+        // Crisp outer rim line so X-Ray blades stay crystal clear
+        const rimGeo = new THREE.BufferGeometry().setFromPoints(edgePts);
+        bladesGroup.add(new THREE.Line(rimGeo, new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: isXray ? 0.85 : 0.35 })));
+      }
+    }
+
+    function rebuildNoseCone() {
+      if (!webglOK) return;
+      while (noseGroup.children.length > 0) {
+        const obj = noseGroup.children[0];
+        if (obj.geometry) obj.geometry.dispose();
+        noseGroup.remove(obj);
+      }
+      let mesh = null;
+      if (STATE.noseCone === 'standard') {
+        const g = new THREE.ConeGeometry(0.18, 0.58, 24); g.rotateX(Math.PI / 2);
+        mesh = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.25 }));
+        mesh.position.z = 0.28;
+      } else if (STATE.noseCone === 'aero') {
+        const g = new THREE.ConeGeometry(0.17, 0.92, 24); g.rotateX(Math.PI / 2);
+        mesh = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0x06b6d4, roughness: 0.2 }));
+        mesh.position.z = 0.45;
+      } else if (STATE.noseCone === 'blunt') {
+        const g = new THREE.SphereGeometry(0.2, 20, 16, 0, Math.PI * 2, 0, Math.PI * 0.55); g.rotateX(Math.PI / 2);
+        mesh = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.4 }));
+        mesh.position.z = 0.05;
+      } else {
+        const g = new THREE.CylinderGeometry(0.14, 0.14, 0.06, 20); g.rotateX(Math.PI / 2);
+        mesh = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.5 }));
+        mesh.position.z = 0.03;
+      }
+      if (mesh) noseGroup.add(mesh);
+    }
+
+    // Compute exact 3D helical streamline point at parameter z (-2.6 .. +3.2)
+    function sampleHelixPos(z, channel, rNorm, rotorAng, maxR, turb) {
+      const baseA = (channel * Math.PI * 2) / 3 - rotorAng;
+      let r = rNorm * 0.72;
+      let a = baseA;
+      let phase = 1; // 1:approach, 2:split, 3:push(+P), 4:pull(-P), 5:exit
+
+      if (z > 1.35) {
+        phase = 1;
+        // Straight approach
+        r = 0.14 + rNorm * 0.65;
+        a = baseA + 0.35;
+        if (turb > 0.35 && z < 2.1 && rNorm < 0.5) {
+          a += Math.sin(z * 12) * 0.45;
+        }
+      } else if (z > 0.95) {
+        phase = 2;
+        const t = (1.35 - z) / 0.4;
+        r = (0.14 + rNorm * 0.65) * (1 - t * 0.25);
+        a = baseA + 0.35 + t * 0.3;
+      } else if (z > -0.95) {
+        const u = (0.95 - z) / 1.9; // 0..1 inside spiral channel
+        phase = u < 0.5 ? 3 : 4;
+        r = 0.16 + Math.pow(u, 0.85) * maxR * (0.35 + rNorm * 0.65);
+        a = baseA + 0.65 + u * Math.PI * 2 * 0.62;
+      } else {
+        phase = 5;
+        const wU = (-0.95 - z) / 1.75;
+        r = (0.16 + maxR * (0.35 + rNorm * 0.65)) * (1 + wU * 0.28);
+        a = baseA + 0.65 + Math.PI * 2 * 0.62 + wU * 1.1;
+      }
+      return { x: r * Math.cos(a), y: 0.65 + r * Math.sin(a), z, phase };
+    }
+
+    function initFlowComets() {
+      const headGeo = new THREE.ConeGeometry(0.055, 0.16, 8);
+      headGeo.rotateX(-Math.PI / 2);
+
+      // 24 Background Animated Flow Comets
+      for (let i = 0; i < 24; i++) {
+        const positions = new Float32Array(TRAIL_SEGS * 3);
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+        const mat = new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.75 });
+        const line = new THREE.Line(geo, mat);
+        const head = new THREE.Mesh(headGeo, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9 }));
+        cometsGroup.add(line);
+        cometsGroup.add(head);
+        comets.push({
+          line, head, positions,
+          z: -2.5 + (i / 24) * 5.7,
+          channel: i % 3,
+          rNorm: 0.25 + ((i * 37) % 100) / 140,
+          speedMod: 0.88 + (i % 4) * 0.08
+        });
+      }
+
+      // 1 Special SPOTLIGHT Comet (Neon Yellow, Larger Head + Bright Long Trail)
+      const spPos = new Float32Array(TRAIL_SEGS * 3);
+      const spGeo = new THREE.BufferGeometry();
+      spGeo.setAttribute('position', new THREE.BufferAttribute(spPos, 3));
+      const spLine = new THREE.Line(spGeo, new THREE.LineBasicMaterial({ color: 0xfacc15, transparent: true, opacity: 1.0 }));
+      const spHeadGeo = new THREE.SphereGeometry(0.11, 12, 12);
+      const spHead = new THREE.Mesh(spHeadGeo, new THREE.MeshBasicMaterial({ color: 0xfef08a }));
+      cometsGroup.add(spLine);
+      cometsGroup.add(spHead);
+      spotlightComet = { line: spLine, head: spHead, positions: spPos, z: 3.1, channel: 0, rNorm: 0.68 };
+    }
+
+    function setCamPreset(p) {
+      if (p === 'iso')   { targetTheta = 0.65; targetPhi = 1.18; targetDist = 6.0; }
+      if (p === 'front') { targetTheta = 0.0;  targetPhi = 1.48; targetDist = 5.3; }
+      if (p === 'side')  { targetTheta = 1.57; targetPhi = 1.45; targetDist = 5.8; }
+      if (p === 'gap')   { targetTheta = 0.42; targetPhi = 1.30; targetDist = 3.6; }
+    }
+
+    // =========================================================================
+    // 5. DYNAMIC 2D AERODYNAMIC CANVAS (3 TABS: LOUPE / AXIAL / FRONT)
+    // =========================================================================
+    function drawAero2D() {
+      const canvas = document.getElementById('aero2DCanvas');
+      const wrap = document.getElementById('canvas2DWrap');
+      if (!canvas || !wrap || wrap.clientWidth === 0) return;
+
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = wrap.clientWidth, h = wrap.clientHeight;
+      if (canvas.width !== Math.floor(w * dpr) || canvas.height !== Math.floor(h * dpr)) {
+        canvas.width = Math.floor(w * dpr);
+        canvas.height = Math.floor(h * dpr);
+      }
+
+      const ctx = canvas.getContext('2d');
+      ctx.save();
+      ctx.scale(dpr, dpr);
+      const isDark = document.documentElement.classList.contains('dark');
+      ctx.fillStyle = isDark ? '#070d19' : '#f8fafc';
+      ctx.fillRect(0, 0, w, h);
+
+      if (STATE.tab2D === 'loupe') draw2DLoupe(ctx, w, h, isDark);
+      else if (STATE.tab2D === 'axial') draw2DAxial(ctx, w, h, isDark);
+      else draw2DFront(ctx, w, h, isDark);
+
+      ctx.restore();
+    }
+
+    // TAB 1: ZOOMED-IN 1 BLADE GAP (PUSH + PULL + VECTOR DECOMPOSITION)
+    function draw2DLoupe(ctx, w, h, isDark) {
+      const t = STATE.telemetry;
+      const cx = w * 0.5, cy = h * 0.52;
+      const sc = Math.min(w, h) / 360;
+
+      // Subtle grid
+      ctx.strokeStyle = isDark ? 'rgba(6,182,212,0.07)' : 'rgba(15,23,42,0.05)';
+      for (let x = 0; x < w; x += 28) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+      for (let y = 0; y < h; y += 28) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+
+      // Blade opening angle affects funnel gap width & curve tilt
+      const gapShift = (STATE.bladeAngle - 60) * 1.15 * sc;
+      const bladeMotionY = t.rpm > 0 ? -((STATE.rotorAngle * 28) % 36) * 0.25 : 0;
+
+      // Draw Upper & Lower Curved Spiral Blades forming 1 Funnel Channel
+      const drawCurvedBlade = (yOff, highlight) => {
+        ctx.beginPath();
+        ctx.moveTo(cx - 110 * sc, cy + yOff - 20 * sc + bladeMotionY);
+        ctx.quadraticCurveTo(cx - 10 * sc, cy + yOff + 5 * sc + bladeMotionY, cx + 115 * sc, cy + yOff + 68 * sc + gapShift + bladeMotionY);
+        ctx.strokeStyle = isDark ? '#f8fafc' : '#0f172a';
+        ctx.lineWidth = 8 * sc;
+        ctx.lineCap = 'round';
+        ctx.stroke();
+        if (highlight) {
+          ctx.strokeStyle = '#38bdf8';
+          ctx.lineWidth = 2 * sc;
+          ctx.stroke();
+        }
+      };
+
+      // +P High Pressure Orange Glow on Concave Face (Lower Blade top surface)
+      const gPush = ctx.createRadialGradient(cx + 15 * sc, cy + 45 * sc + bladeMotionY, 4, cx + 15 * sc, cy + 45 * sc + bladeMotionY, 72 * sc);
+      gPush.addColorStop(0, 'rgba(249,115,22,0.52)');
+      gPush.addColorStop(1, 'rgba(249,115,22,0)');
+      ctx.fillStyle = gPush;
+      ctx.beginPath(); ctx.arc(cx + 15 * sc, cy + 45 * sc + bladeMotionY, 72 * sc, 0, Math.PI * 2); ctx.fill();
+
+      // -P Low Pressure Cyan Glow on Convex Back (Upper Blade outer surface)
+      const gPull = ctx.createRadialGradient(cx + 15 * sc, cy - 72 * sc + bladeMotionY, 4, cx + 15 * sc, cy - 72 * sc + bladeMotionY, 65 * sc);
+      gPull.addColorStop(0, 'rgba(6,182,212,0.45)');
+      gPull.addColorStop(1, 'rgba(6,182,212,0)');
+      ctx.fillStyle = gPull;
+      ctx.beginPath(); ctx.arc(cx + 15 * sc, cy - 72 * sc + bladeMotionY, 65 * sc, 0, Math.PI * 2); ctx.fill();
+
+      drawCurvedBlade(-55 * sc, true);  // Upper blade
+      drawCurvedBlade(45 * sc, true);   // Lower blade
+
+      // Animated Arrow-Packets flowing through the curved funnel gap (Left -> Right)
+      const packetCount = 7;
+      for (let i = 0; i < packetCount; i++) {
+        const u = (STATE.flowClock * 0.55 + i / packetCount) % 1;
+        const lane = (i % 2 === 0 ? -12 : 14) * sc;
+        const px = (cx - 165 * sc) + u * (330 * sc);
+        // Curve trajectory downward along the funnel
+        const bend = u > 0.25 ? Math.pow((u - 0.25) / 0.75, 1.5) * (62 * sc + gapShift) : 0;
+        const py = cy - 8 * sc + lane + bend;
+
+        const col = u < 0.28 ? '#38bdf8' : (u < 0.65 ? '#f97316' : '#22d3ee');
+        // Comet Tail
+        ctx.strokeStyle = col;
+        ctx.lineWidth = 3 * sc;
+        ctx.beginPath();
+        ctx.moveTo(px - 26 * sc, py - (u > 0.3 ? 10 * sc : 0));
+        ctx.lineTo(px, py);
+        ctx.stroke();
+        // Glowing Packet Head
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.arc(px, py, 4.2 * sc, 0, Math.PI * 2); ctx.fill();
+      }
+
+      // Vector Arrows Helper
+      const arrow = (x1, y1, dx, dy, col, label, dashed = false) => {
+        const x2 = x1 + dx, y2 = y1 + dy;
+        ctx.save();
+        if (dashed) ctx.setLineDash([5, 4]);
+        ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = 2.8;
+        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+        ctx.setLineDash([]);
+        const a = Math.atan2(dy, dx);
+        ctx.beginPath();
+        ctx.moveTo(x2, y2);
+        ctx.lineTo(x2 - 9 * Math.cos(a - 0.42), y2 - 9 * Math.sin(a - 0.42));
+        ctx.lineTo(x2 - 9 * Math.cos(a + 0.42), y2 - 9 * Math.sin(a + 0.42));
+        ctx.closePath(); ctx.fill();
+        ctx.font = 'bold 10.5px Inter, sans-serif';
+        ctx.fillText(label, x2 + 4, y2 + 3);
+        ctx.restore();
+      };
+
+      const vSc = Math.min(1.15, 0.45 + STATE.windSpeed / 20);
+      // Push (+P) on concave face
+      arrow(cx + 15 * sc, cy + 52 * sc, 24 * vSc * sc, -38 * vSc * sc, '#f97316', '+P LỰC ĐẨY (Drag)');
+      // Pull (-P) on convex back
+      arrow(cx + 5 * sc, cy - 62 * sc, 12 * vSc * sc, -42 * vSc * sc, '#22d3ee', '-P LỰC HÚT (Lift)');
+      // Tangential Force Ft (Turns the shaft!)
+      arrow(cx - 88 * sc, cy + 25 * sc, 0, -56 * vSc * sc, '#10b981', 'Ft: LÀM QUAY TRỤC!');
+      // Axial Force Fa (Blocked by 2-end frame)
+      arrow(cx - 88 * sc, cy + 25 * sc, 54 * vSc * sc, 0, '#94a3b8', 'Fa (Khung 2 đầu giữ)', true);
+
+      // Brake Lock Badge if Zone 4/5 & Safety ON
+      if (t.zone >= 4 && STATE.safetyOn) {
+        ctx.fillStyle = 'rgba(234, 88, 12, 0.92)';
+        ctx.fillRect(cx - 115 * sc, 12, 230 * sc, 26);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 11px Inter, sans-serif';
+        ctx.fillText('🔒 ĐÃ KHÓA PHANH (0 RPM) — CHỊU BÃO TĨNH', cx - 108 * sc, 29);
+      } else {
+        ctx.fillStyle = isDark ? '#cbd5e1' : '#334155';
+        ctx.font = 'bold 11px Inter, sans-serif';
+        ctx.fillText(`Khe cánh góc ${STATE.bladeAngle}° — Gió chui từ Trái ➔ Phải`, 12, 20);
+      }
+    }
+
+    // TAB 2: AXIAL CUTAWAY (NOSE CONE + SHORT 2-END FRAME + TRAVELING SCREW WAVE)
+    function draw2DAxial(ctx, w, h, isDark) {
+      const cx = w * 0.52, cy = h * 0.48;
+      const sc = Math.min(w, h) / 310;
+      const flare = 46 + (STATE.bladeAngle - 30) * 0.95;
+      const noseX = cx - 80 * sc, rearX = cx + 65 * sc;
+
+      // Short 2-End Frame
+      ctx.strokeStyle = isDark ? '#64748b' : '#334155';
+      ctx.lineWidth = 6 * sc; ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(noseX - 4 * sc, cy);
+      ctx.lineTo(noseX - 4 * sc, cy + 68 * sc);
+      ctx.quadraticCurveTo(cx, cy + 92 * sc, rearX + 18 * sc, cy + 68 * sc);
+      ctx.lineTo(rearX + 18 * sc, cy);
+      ctx.stroke();
+
+      // Rear PMG
+      ctx.fillStyle = STATE.telemetry.isDanger ? '#ef4444' : (STATE.telemetry.brakePct > 0 ? '#f59e0b' : '#334155');
+      ctx.fillRect(rearX + 6 * sc, cy - 15 * sc, 22 * sc, 30 * sc);
+
+      // Traveling Screw Wave Blades
+      const phase = (STATE.rotorAngle / (Math.PI * 2)) % 1;
+      for (let k = 0; k < 4; k++) {
+        const u = (k * 0.25 + phase * 0.25) % 1;
+        const bx = noseX + u * (rearX - noseX);
+        const bh = (8 + u * flare) * sc;
+        ctx.strokeStyle = isDark ? 'rgba(248,250,252,0.88)' : 'rgba(15,23,42,0.85)';
+        ctx.lineWidth = 2.8;
+        ctx.beginPath();
+        ctx.moveTo(bx - 6 * sc, cy - bh);
+        ctx.quadraticCurveTo(bx + 8 * sc, cy, bx - 6 * sc, cy + bh);
+        ctx.stroke();
+      }
+
+      // Animated Arrow-Streams
+      for (let i = 0; i < 20; i++) {
+        const u = (STATE.flowClock * 0.45 + i / 20) % 1;
+        const lane = ((i % 6) - 2.5);
+        const px = 10 + u * (w - 20);
+        let py = cy + lane * 19 * sc;
+        let col = '#38bdf8';
+        if (px > noseX && px < rearX + 20 * sc) {
+          const inP = (px - noseX) / (rearX - noseX + 20 * sc);
+          py += Math.sign(lane || 1) * inP * 28 * sc;
+          col = inP < 0.5 ? '#f97316' : '#22d3ee';
+        }
+        ctx.strokeStyle = col; ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.moveTo(px - 16, py); ctx.lineTo(px, py); ctx.stroke();
+        ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(px, py, 2.5, 0, Math.PI * 2); ctx.fill();
+      }
+
+      // Turbulence if Blunt/None Nose Cone
+      if (STATE.noseCone === 'blunt' || STATE.noseCone === 'none') {
+        ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 2;
+        for (let e = 0; e < 2; e++) {
+          ctx.beginPath();
+          ctx.arc(noseX - (15 + e * 14) * sc, cy + Math.sin(STATE.flowClock * 6 + e) * 10 * sc, 8 * sc, STATE.flowClock * 4, STATE.flowClock * 4 + 4.4);
+          ctx.stroke();
+        }
+      }
+
+      // Nose Cone
+      ctx.fillStyle = STATE.noseCone === 'none' ? '#ef4444' : (STATE.noseCone === 'blunt' ? '#f59e0b' : '#06b6d4');
+      ctx.beginPath();
+      if (STATE.noseCone === 'standard') { ctx.moveTo(noseX, cy - 10 * sc); ctx.lineTo(noseX - 30 * sc, cy); ctx.lineTo(noseX, cy + 10 * sc); }
+      else if (STATE.noseCone === 'aero') { ctx.moveTo(noseX, cy - 9 * sc); ctx.lineTo(noseX - 48 * sc, cy); ctx.lineTo(noseX, cy + 9 * sc); }
+      else if (STATE.noseCone === 'blunt') { ctx.arc(noseX, cy, 11 * sc, Math.PI / 2, Math.PI * 1.5); }
+      else { ctx.rect(noseX - 4 * sc, cy - 9 * sc, 5 * sc, 18 * sc); }
+      ctx.closePath(); ctx.fill();
+
+      ctx.fillStyle = isDark ? '#cbd5e1' : '#334155';
+      ctx.font = 'bold 11px Inter, sans-serif';
+      ctx.fillText('Mặt cắt dọc: Khung đỡ ngắn 2 đầu & Sóng trục vít Archimedes', 12, 20);
+    }
+
+    // TAB 3: FRONT ROTATING ROTOR (3 SPIRAL CHANNELS 120°)
+    function draw2DFront(ctx, w, h, isDark) {
+      const cx = w * 0.5, cy = h * 0.52;
+      const maxR = Math.min(w, h) * 0.36;
+      const rot = STATE.rotorAngle;
+
+      ctx.strokeStyle = isDark ? 'rgba(6,182,212,0.2)' : 'rgba(2,132,199,0.2)';
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath(); ctx.arc(cx, cy, maxR, 0, Math.PI * 2); ctx.stroke();
+      ctx.setLineDash([]);
+
+      for (let b = 0; b < 3; b++) {
+        const baseA = rot + (b * Math.PI * 2) / 3;
+        ctx.beginPath();
+        for (let s = 0; s <= 24; s++) {
+          const u = s / 24, r = 9 + u * (maxR - 9), a = baseA + u * 2.15;
+          const x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r;
+          if (s === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.strokeStyle = isDark ? '#f8fafc' : '#0f172a';
+        ctx.lineWidth = 3.5; ctx.lineCap = 'round'; ctx.stroke();
+
+        // Outward-spiraling bright air comets inside each rotating gap
+        for (let p = 0; p < 4; p++) {
+          const prog = (STATE.flowClock * 0.5 + p * 0.25 + b * 0.11) % 1;
+          const r = 10 + prog * (maxR - 6);
+          const a = baseA + 0.45 + prog * 2.05;
+          ctx.fillStyle = prog < 0.52 ? '#f97316' : '#22d3ee';
+          ctx.beginPath(); ctx.arc(cx + Math.cos(a) * r, cy + Math.sin(a) * r, 4, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+
+      // Torque arrow
+      ctx.strokeStyle = '#10b981'; ctx.lineWidth = 2.6;
+      ctx.beginPath(); ctx.arc(cx, cy, maxR + 14, -0.7, 0.7); ctx.stroke();
+      ctx.fillStyle = '#10b981'; ctx.font = 'bold 11px JetBrains Mono, monospace';
+      ctx.fillText('Mô-men τ ↻', cx + maxR * 0.5, cy - maxR - 6);
+
+      ctx.fillStyle = '#06b6d4'; ctx.beginPath(); ctx.arc(cx, cy, 9, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = isDark ? '#cbd5e1' : '#334155'; ctx.font = 'bold 11px Inter, sans-serif';
+      ctx.fillText('Chính diện 3 khe xoắn 120° đang quay thực tế', 12, 20);
+    }
+
+    // =========================================================================
+    // 6. CHARTS (5-ZONE POWER CURVE & Cp-TSR)
+    // =========================================================================
+    function drawCharts() {
+      drawPowerChart();
+      drawCpChart();
+    }
+
+    function drawPowerChart() {
+      const c = document.getElementById('chartPower');
+      if (!c || !c.parentElement) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = c.parentElement.clientWidth || 340, h = c.parentElement.clientHeight || 250;
+      c.width = w * dpr; c.height = h * dpr;
+      const ctx = c.getContext('2d'); ctx.scale(dpr, dpr);
+      const isDark = document.documentElement.classList.contains('dark');
+      const pad = { l: 44, r: 12, t: 16, b: 26 }, cw = w - pad.l - pad.r, ch = h - pad.t - pad.b;
+
+      ctx.clearRect(0, 0, w, h);
+
+      // 5 Background Zones (0-2.5, 2.5-14, 14-25, 25-35, 35-40)
+      const zones = [
+        [0, 2.5, 'rgba(100,116,139,0.08)'],
+        [2.5, 14, 'rgba(16,185,129,0.08)'],
+        [14, 25, 'rgba(245,158,11,0.10)'],
+        [25, 35, 'rgba(234,88,12,0.10)'],
+        [35, 40, 'rgba(239,68,68,0.16)']
+      ];
+      zones.forEach(([v1, v2, col]) => {
+        ctx.fillStyle = col;
+        ctx.fillRect(pad.l + (v1 / 40) * cw, pad.t, ((v2 - v1) / 40) * cw, ch);
+      });
+
+      ctx.strokeStyle = isDark ? 'rgba(148,163,184,0.14)' : 'rgba(15,23,42,0.08)';
+      ctx.fillStyle = isDark ? '#94a3b8' : '#64748b';
+      ctx.font = '10px JetBrains Mono, monospace';
+      for (let p = 0; p <= 1600; p += 400) {
+        const y = pad.t + ch - (p / 1600) * ch;
+        ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(pad.l + cw, y); ctx.stroke();
+        ctx.fillText(`${p}W`, 4, y + 3);
+      }
+      [0, 2.5, 10, 14, 20, 25, 35, 40].forEach(v => {
+        const x = pad.l + (v / 40) * cw;
+        ctx.fillText(`${v}`, x - 6, h - 8);
+      });
+
+      const plot = (mKey, col, dashed) => {
+        ctx.save();
+        if (dashed) ctx.setLineDash([5, 4]);
+        ctx.beginPath();
+        for (let v = 0; v <= 40; v += 0.5) {
+          const r = calcPhysics(v, mKey, STATE.bladeAngle, STATE.noseCone, 0, STATE.safetyOn);
+          const x = pad.l + (v / 40) * cw;
+          const y = pad.t + ch - (Math.min(1600, r.power) / 1600) * ch;
+          if (v === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.strokeStyle = col;
+        ctx.lineWidth = STATE.model === mKey ? 3 : 1.8;
+        ctx.stroke();
+        ctx.restore();
+      };
+      plot('brochure', '#06b6d4', false);
+      plot('cfd', '#f59e0b', true);
+
+      // Live Red Operating Dot
+      const cx = pad.l + (STATE.windSpeed / 40) * cw;
+      const cy = pad.t + ch - (Math.min(1600, STATE.telemetry.power || 0) / 1600) * ch;
+      ctx.beginPath(); ctx.arc(cx, cy, 6, 0, Math.PI * 2);
+      ctx.fillStyle = '#ef4444'; ctx.fill();
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.stroke();
+    }
+
+    function drawCpChart() {
+      const c = document.getElementById('chartCp');
+      if (!c || !c.parentElement) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = c.parentElement.clientWidth || 340, h = c.parentElement.clientHeight || 250;
+      c.width = w * dpr; c.height = h * dpr;
+      const ctx = c.getContext('2d'); ctx.scale(dpr, dpr);
+      const isDark = document.documentElement.classList.contains('dark');
+      const pad = { l: 40, r: 12, t: 16, b: 26 }, cw = w - pad.l - pad.r, ch = h - pad.t - pad.b;
+
+      ctx.clearRect(0, 0, w, h);
+      ctx.strokeStyle = isDark ? 'rgba(148,163,184,0.14)' : 'rgba(15,23,42,0.08)';
+      ctx.fillStyle = isDark ? '#94a3b8' : '#64748b';
+      ctx.font = '10px JetBrains Mono, monospace';
+      for (let v = 0; v <= 0.6; v += 0.15) {
+        const y = pad.t + ch - (v / 0.65) * ch;
+        ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(pad.l + cw, y); ctx.stroke();
+        ctx.fillText(v.toFixed(2), 4, y + 3);
+      }
+      for (let l = 0; l <= 4; l++) {
+        const x = pad.l + (l / 4) * cw;
+        ctx.fillText(`λ=${l}`, x - 10, h - 8);
+      }
+
+      // Betz Line
+      const yB = pad.t + ch - (BETZ / 0.65) * ch;
+      ctx.save(); ctx.setLineDash([6, 4]); ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.moveTo(pad.l, yB); ctx.lineTo(pad.l + cw, yB); ctx.stroke(); ctx.restore();
+
+      const noseMod = NOSE_INFO[STATE.noseCone].eff;
+      const angMod = Math.max(0.42, Math.exp(-Math.pow(STATE.bladeAngle - 60, 2) / (2 * 22 * 22)));
+      const bell = (pk, col, act) => {
+        ctx.beginPath();
+        for (let l = 0; l <= 4; l += 0.08) {
+          const yv = pk * Math.exp(-Math.pow(l - 2.0, 2) / (2 * 0.82 * 0.82));
+          const x = pad.l + (l / 4) * cw, y = pad.t + ch - (yv / 0.65) * ch;
+          if (l === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.strokeStyle = col; ctx.lineWidth = act ? 3 : 1.8; ctx.stroke();
+      };
+      bell(0.51 * noseMod * angMod, '#06b6d4', STATE.model === 'brochure');
+      bell(0.295 * noseMod * angMod, '#f59e0b', STATE.model === 'cfd');
+
+      const cx = pad.l + (Math.min(4, STATE.telemetry.tsr || 0) / 4) * cw;
+      const cy = pad.t + ch - (Math.min(0.65, STATE.telemetry.cp || 0) / 0.65) * ch;
+      ctx.beginPath(); ctx.arc(cx, cy, 6, 0, Math.PI * 2);
+      ctx.fillStyle = '#10b981'; ctx.fill();
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.stroke();
+    }
+
+    // =========================================================================
+    // 7. ECONOMICS & GLOSSARY
+    // =========================================================================
+    const APPLIANCES = [
+      { n: 'Đèn LED', i: '💡', w: 10 },
+      { n: 'Quạt máy', i: '🌀', w: 45 },
+      { n: 'Laptop', i: '💻', w: 65 },
+      { n: 'TV 4K', i: '📺', w: 120 },
+      { n: 'Tủ lạnh', i: '🧊', w: 150 },
+      { n: 'Điều hòa Inv.', i: '❄️', w: 900 }
+    ];
+
+    function updateEconomics() {
+      const rate = Math.max(1000, Number(document.getElementById('inEvnRate').value) || 3000);
+      const hrs = Math.max(1, Math.min(24, Number(document.getElementById('inWindHours').value) || 6));
+      const liveW = STATE.telemetry.power || 0;
+
+      const kwhDay = (liveW * hrs) / 1000;
+      const kwhMo = kwhDay * 30;
+      const kwhYr = kwhDay * 365;
+      const vndYr = kwhYr * rate;
+      const co2 = kwhYr * 0.68;
+
+      document.getElementById('econKwhDay').textContent = kwhDay.toFixed(1);
+      document.getElementById('econKwhMo').textContent = Math.round(kwhMo).toLocaleString('vi-VN');
+      document.getElementById('econKwhYr').textContent = Math.round(kwhYr).toLocaleString('vi-VN');
+      document.getElementById('econVndYr').textContent = Math.round(vndYr).toLocaleString('vi-VN');
+      document.getElementById('econVndMo').textContent = Math.round(vndYr / 12).toLocaleString('vi-VN');
+      document.getElementById('econCo2').textContent = Math.round(co2).toLocaleString('vi-VN');
+      document.getElementById('econTrees').textContent = Math.round(co2 / 21).toLocaleString('vi-VN');
+      document.getElementById('econLiveW').textContent = Math.round(liveW).toLocaleString('vi-VN');
+
+      document.getElementById('applianceGrid').innerHTML = APPLIANCES.map(a => {
+        const cnt = Math.floor(liveW / a.w);
+        const ok = cnt >= 1;
+        return `<div class="p-2.5 rounded-xl border text-center ${ok ? 'bg-emerald-500/15 border-emerald-500/40' : 'opacity-45 border-slate-300 dark:border-slate-800'}">
+          <div class="text-lg">${a.i}</div>
+          <div class="text-[11px] font-bold">${a.n} (${a.w}W)</div>
+          <div class="text-[10px] font-mono ${ok ? 'text-emerald-500 font-bold' : 'text-slate-400'}">${ok ? `Chạy được ×${cnt}` : 'Chưa đủ W'}</div>
+        </div>`;
+      }).join('');
+    }
+
+    const GLOSSARY = [
+      { t: 'ASWT', c: 'aero', d: 'Archimedes Spiral Wind Turbine — Tuabin gió xoắn ốc 3 cánh 120° như Liam F1.' },
+      { t: 'Cut-in (2.5 m/s)', c: 'safe', d: 'Tốc độ gió khởi động: đủ thắng ma sát ổ bi để cánh bắt đầu quay phát điện.' },
+      { t: 'Active Braking (14 m/s)', c: 'safe', d: 'Ngưỡng kích hoạt phanh điện từ điều tốc qua Dump Load, giữ RPM ≤ 400.' },
+      { t: 'Cut-out (25 m/s)', c: 'safe', d: 'Ngưỡng cắt tải & khóa phanh dừng hẳn (0 RPM) để bảo vệ thiết bị trong bão.' },
+      { t: 'Survival Speed (35 m/s)', c: 'safe', d: 'Giới hạn chịu bão kết cấu (~126 km/h) khi tuabin đã khóa phanh dừng tĩnh.' },
+      { t: 'Betz Limit (59.3%)', c: 'aero', d: 'Trần vật lý tối đa mà mọi tuabin gió trên thế giới có thể trích xuất từ gió.' },
+      { t: 'C_p', c: 'aero', d: 'Hệ số công suất — Tỷ lệ % năng lượng gió chuyển hóa thành cơ năng quay trục.' },
+      { t: 'TSR (λ)', c: 'aero', d: 'Tỷ số tốc độ đầu cánh / tốc độ gió. Liam F1 có TSR ~2 nên cực êm và an toàn chim.' },
+      { t: 'F_L (Lực Hút/Nâng)', c: 'aero', d: 'Lực hút Bernoulli sinh ra ở mặt lưng cong cánh xoắn (vùng áp suất thấp -P).' },
+      { t: 'F_D (Lực Cản/Đẩy)', c: 'aero', d: 'Lực gió đẩy trực diện vào mặt lõm cánh xoắn (vùng áp suất cao +P).' },
+      { t: 'Passive Yaw', c: 'aero', d: 'Tự động xoay mũi đón gió nhờ hình phễu loa kèn, không cần motor hay đuôi dài.' },
+      { t: 'PMG', c: 'elec', d: 'Permanent Magnet Generator — Máy phát nam châm vĩnh cửu 3 pha gắn ở đầu sau khung.' },
+      { t: 'MPPT', c: 'elec', d: 'Bộ điều khiển bám điểm công suất cực đại, tự tối ưu dòng nạp theo tốc độ gió.' },
+      { t: 'Dump Load', c: 'safe', d: 'Điện trở xả tải khẩn cấp dùng để tạo lực phanh điện từ hãm tốc từ 14 m/s.' },
+      { t: 'Tách lớp dòng chảy', c: 'aero', d: 'Hiện tượng xoáy rối đỏ làm mất lực hút khi dùng mũi tù hoặc không có mũi gió.' },
+      { t: 'dB (Độ ồn)', c: 'elec', d: 'Đơn vị đo âm thanh; Liam F1 đạt <45 dB (êm hơn thư viện, hợp mái nhà phố).' }
+    ];
+
+    function setGlossaryCat(cat) {
+      STATE.glossaryCat = cat;
+      ['all', 'aero', 'safe', 'elec'].forEach(c => {
+        document.getElementById(`gcat_${c}`).className = c === cat
+          ? 'px-2.5 py-1.5 rounded-lg text-xs font-bold bg-cyan-500 text-slate-950'
+          : 'px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-200 dark:bg-slate-800';
+      });
+      renderGlossary();
+    }
+
+    function renderGlossary() {
+      const q = (document.getElementById('glossarySearch').value || '').toLowerCase().trim();
+      const list = GLOSSARY.filter(g => (STATE.glossaryCat === 'all' || g.c === STATE.glossaryCat) && (!q || g.t.toLowerCase().includes(q) || g.d.toLowerCase().includes(q)));
+      document.getElementById('glossaryGrid').innerHTML = list.map(g => `
+        <div class="p-3 rounded-xl bg-slate-100/70 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800">
+          <div class="font-mono font-extrabold text-xs text-cyan-500">${g.t}</div>
+          <p class="text-[11px] text-slate-600 dark:text-slate-400 mt-1 leading-relaxed">${g.d}</p>
+        </div>
+      `).join('');
+    }
+
+    // =========================================================================
+    // 8. 60FPS ANIMATION LOOP (3D COMETS + FLOATING SPOTLIGHT + 2D)
+    // =========================================================================
+    let lastT = performance.now();
+    const PHASE_LABELS = {
+      1: '🎯 1. Tới mũi nón',
+      2: '🎯 2. Chui vào khe xoắn',
+      3: '🎯 3. Đập đẩy mặt lõm (+P)',
+      4: '🎯 4. Hút lưng cánh (-P)',
+      5: '🎯 5. Thoát êm ra sau'
+    };
+
+    function animate(now) {
+      requestAnimationFrame(animate);
+      const rawDt = Math.min(0.05, (now - lastT) / 1000);
+      lastT = now;
+      const dt = STATE.paused ? 0 : rawDt * STATE.timeScale;
+      const t = STATE.telemetry;
+
+      // Synced Rotor Rotation & Flow Clock
+      const omega = ((t.rpm || 0) * 2 * Math.PI) / 60;
+      STATE.rotorAngle += omega * dt;
+      STATE.flowClock += Math.max(0.4, STATE.windSpeed * 0.25) * dt;
+
+      if (webglOK && STATE.viewMode !== '2d') {
+        camTheta += (targetTheta - camTheta) * 0.1;
+        camPhi += (targetPhi - camPhi) * 0.1;
+        camDist += (targetDist - camDist) * 0.1;
+        camera.position.set(
+          camDist * Math.sin(camPhi) * Math.sin(camTheta),
+          camDist * Math.cos(camPhi) + 0.4,
+          camDist * Math.sin(camPhi) * Math.cos(camTheta)
+        );
+        camera.lookAt(0, 0.45, 0);
+
+        // Passive Yaw
+        if (STATE.autoYaw) {
+          let diff = STATE.windDir - STATE.turbineYaw;
+          while (diff > 180) diff -= 360;
+          while (diff < -180) diff += 360;
+          if (Math.abs(diff) > 0.2) STATE.turbineYaw += diff * Math.min(1, rawDt * 2.8);
+        }
+        yawGroup.rotation.y = STATE.turbineYaw * Math.PI / 180;
+        rotorGroup.rotation.z = -STATE.rotorAngle;
+
+        // Brake Ring & Danger Visuals
+        if (t.isDanger) {
+          frameGroup.position.set((Math.random() - 0.5) * 0.06, (Math.random() - 0.5) * 0.06, 0);
+          pmgMesh.material.emissive.setHex(0xef4444);
+          pmgMesh.material.emissiveIntensity = 0.9;
+          brakeRingMesh.material.opacity = 0;
+        } else if (t.brakePct > 0) {
+          frameGroup.position.set(0, 0, 0);
+          pmgMesh.material.emissive.setHex(0x000000);
+          brakeRingMesh.material.color.setHex(t.brakePct >= 100 ? 0xef4444 : 0xf59e0b);
+          brakeRingMesh.material.opacity = 0.45 + Math.sin(now * 0.01) * 0.35;
+        } else {
+          frameGroup.position.set(0, 0, 0);
+          pmgMesh.material.emissive.setHex(0x000000);
+          brakeRingMesh.material.opacity = 0;
+        }
+
+        // Animate 24 Background Flow Comets
+        cometsGroup.rotation.y = STATE.windDir * Math.PI / 180;
+        const maxR = 0.66 + Math.sin(STATE.bladeAngle * Math.PI / 180) * 0.62;
+        const flowSpeed = Math.max(0.8, STATE.windSpeed * 0.34);
+        const bgOpacity = STATE.spotlightOn ? 0.22 : 0.82;
+
+        for (let i = 0; i < comets.length; i++) {
+          const c = comets[i];
+          c.z -= flowSpeed * c.speedMod * dt;
+          if (c.z < -2.6) c.z = 3.2;
+
+          let headPt = null;
+          for (let s = 0; s < TRAIL_SEGS; s++) {
+            const zSample = c.z + s * 0.075;
+            const pt = sampleHelixPos(zSample, c.channel, c.rNorm, STATE.rotorAngle, maxR, t.turb || 0);
+            c.positions[s * 3] = pt.x;
+            c.positions[s * 3 + 1] = pt.y;
+            c.positions[s * 3 + 2] = pt.z;
+            if (s === 0) headPt = pt;
+          }
+          c.line.geometry.attributes.position.needsUpdate = true;
+          c.line.material.opacity = bgOpacity;
+          c.head.material.opacity = bgOpacity;
+          c.head.position.set(headPt.x, headPt.y, headPt.z);
+
+          const colHex = headPt.phase === 3 ? 0xf97316 : (headPt.phase === 4 ? 0x22d3ee : (headPt.phase === 5 ? 0xa855f7 : 0x38bdf8));
+          c.line.material.color.setHex(colHex);
+        }
+
+        // Animate Spotlight Single Air Packet + Floating HTML Callout
+        const callout = document.getElementById('spotlightCallout');
+        spotlightComet.line.visible = STATE.spotlightOn;
+        spotlightComet.head.visible = STATE.spotlightOn;
+        if (STATE.spotlightOn) {
+          spotlightComet.z -= flowSpeed * 0.72 * dt;
+          if (spotlightComet.z < -2.4) spotlightComet.z = 3.1;
+          let spHead = null;
+          for (let s = 0; s < TRAIL_SEGS; s++) {
+            const pt = sampleHelixPos(spotlightComet.z + s * 0.09, spotlightComet.channel, spotlightComet.rNorm, STATE.rotorAngle, maxR, t.turb || 0);
+            spotlightComet.positions[s * 3] = pt.x;
+            spotlightComet.positions[s * 3 + 1] = pt.y;
+            spotlightComet.positions[s * 3 + 2] = pt.z;
+            if (s === 0) spHead = pt;
+          }
+          spotlightComet.line.geometry.attributes.position.needsUpdate = true;
+          spotlightComet.head.position.set(spHead.x, spHead.y, spHead.z);
+
+          // Project 3D world position to 2D screen coordinates for Floating Callout
+          const worldVec = new THREE.Vector3(spHead.x, spHead.y, spHead.z).applyMatrix4(cometsGroup.matrixWorld);
+          worldVec.project(camera);
+          const cont = document.getElementById('threeContainer');
+          const sx = (worldVec.x * 0.5 + 0.5) * cont.clientWidth;
+          const sy = (-worldVec.y * 0.5 + 0.5) * cont.clientHeight;
+          callout.style.opacity = '1';
+          callout.style.left = `${Math.max(85, Math.min(cont.clientWidth - 85, sx))}px`;
+          callout.style.top = `${Math.max(45, Math.min(cont.clientHeight - 35, sy))}px`;
+          callout.textContent = PHASE_LABELS[spHead.phase] || PHASE_LABELS[1];
+        } else {
+          callout.style.opacity = '0';
+        }
+
+        renderer.render(scene, camera);
+      }
+
+      if (STATE.viewMode !== '3d') drawAero2D();
+    }
+
+    // =========================================================================
+    // 9. CONTROLS & PRESETS HANDLERS
+    // =========================================================================
+    function onControlInput(src) {
+      STATE.windSpeed = parseFloat(document.getElementById('sliderWind').value);
+      STATE.windDir = parseInt(document.getElementById('sliderWindDir').value, 10);
+      STATE.autoYaw = document.getElementById('chkAutoYaw').checked;
+      STATE.bladeAngle = parseInt(document.getElementById('sliderBlade').value, 10);
+
+      document.getElementById('valWind').textContent = STATE.windSpeed.toFixed(1);
+      document.getElementById('valWindKmh').textContent = (STATE.windSpeed * 3.6).toFixed(1);
+      document.getElementById('valWindDir').textContent = STATE.windDir;
+      document.getElementById('valBlade').textContent = STATE.bladeAngle;
+
+      if (src === 'blade') {
+        rebuildSpiralBlades();
+        setLiveChange(`Góc mở cánh = ${STATE.bladeAngle}°: ${STATE.bladeAngle === 60 ? 'Chuẩn tối ưu Liam F1 cân bằng cả Lực Đẩy (+P) lẫn Lực Hút (-P)!' : (STATE.bladeAngle < 60 ? 'Góc hẹp làm nghẹt khe gió, tăng cản nhưng giảm công suất.' : 'Góc mở quá rộng làm gió lọt tuột nhanh, không kịp đẩy cánh.')}`);
+      } else if (src === 'wind') {
+        const v = STATE.windSpeed;
+        if (v < 2.5) setLiveChange(`Gió ${v} m/s (<2.5 m/s): Chưa đủ lực thắng ma sát khởi động (Cut-in).`);
+        else if (v < 14) setLiveChange(`Gió ${v} m/s (Vùng 2 MPPT): Cánh tăng tốc mượt theo gió, công suất tăng mạnh theo lập phương v³.`);
+        else if (v < 25) setLiveChange(STATE.safetyOn ? `Gió ${v} m/s (Vùng 3 Phanh Điều Tốc): Ngay từ 14 m/s, phanh điện từ bắt đầu siết qua Dump Load để ghìm tốc độ ≤ 400 RPM!` : `⚠️ NGUY HIỂM: Bảo vệ đang TẮT ở gió ${v} m/s! Cánh quá tốc >400 RPM và máy phát nóng đỏ!`);
+        else if (v <= 35) setLiveChange(STATE.safetyOn ? `Gió bão ${v} m/s (Vùng 4 Khóa Phanh): Đã ngắt điện (0 W) và khóa phanh dừng hẳn 0 RPM từ mốc 25 m/s để chịu bão tĩnh an toàn đến 35 m/s.` : `🚨 PHÁ HỦY: Bão ${v} m/s nhưng tắt bảo vệ!`);
+        else setLiveChange(`🌪️ SIÊU BÃO ${v} m/s (>35 m/s): Vượt quá giới hạn chịu đựng kết cấu Survival Speed 35 m/s! Tải trọng vượt 100%, nguy cơ hỏng kết cấu.`);
+      } else if (src === 'windDir' || src === 'autoYaw') {
+        setLiveChange(STATE.autoYaw ? `Hướng gió ${STATE.windDir}°: Nhờ thiết kế loa kèn Passive Yaw, tuabin tự xoay mũi đón thẳng gió.` : `Đã TẮT Passive Yaw: Gió thổi xiên vào khe cánh làm giảm công suất.`);
+      }
+      updateTelemetry();
+    }
+
+    function setNoseCone(k) {
+      STATE.noseCone = k;
+      ['standard', 'aero', 'blunt', 'none'].forEach(n => {
+        document.getElementById(`nose_${n}`).className = n === k
+          ? 'py-1.5 rounded-lg border border-cyan-500 bg-cyan-500 text-slate-950 transition'
+          : 'py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 hover:border-cyan-400 transition';
+      });
+      rebuildNoseCone();
+      setLiveChange(`Đầu mũi gió: "${NOSE_INFO[k].label}" — ${k === 'none' || k === 'blunt' ? 'Gây xoáy đỏ nhiễu loạn trước tâm trục, sụt công suất và tăng độ ồn!' : 'Tách dòng mượt vào 3 khe xoắn, tối ưu hiệu suất.'}`);
+      updateTelemetry();
+    }
+
+    function toggleSafety() {
+      STATE.safetyOn = !STATE.safetyOn;
+      const b = document.getElementById('btnSafetyToggle');
+      b.textContent = STATE.safetyOn ? '🛡️ Bảo vệ: BẬT' : '⚠️ Bảo vệ: TẮT';
+      b.className = STATE.safetyOn ? 'px-3 py-1 rounded-lg text-xs font-extrabold bg-emerald-500 text-white shadow transition' : 'px-3 py-1 rounded-lg text-xs font-extrabold bg-red-600 text-white shadow animate-pulse transition';
+      onControlInput('wind');
+    }
+
+    function enableSafetyNow() { if (!STATE.safetyOn) toggleSafety(); }
+
+    function toggleSpotlight() {
+      STATE.spotlightOn = !STATE.spotlightOn;
+      const b = document.getElementById('btnSpotlight');
+      b.textContent = STATE.spotlightOn ? '🎯 Soi 1 Gói Gió: BẬT' : '🎯 Soi 1 Gói Gió: TẮT';
+      b.className = STATE.spotlightOn
+        ? 'px-2 py-1 rounded-lg font-extrabold border border-yellow-400 bg-yellow-400/20 text-yellow-500 dark:text-yellow-300 transition text-[10px]'
+        : 'px-2 py-1 rounded-lg font-bold border border-slate-400/40 bg-slate-200 dark:bg-slate-800 transition text-[10px]';
+    }
+
+    function setBladeMode(m) {
+      STATE.bladeMode = m;
+      ['xray', 'solid', 'cfd'].forEach(k => {
+        document.getElementById(`bmode_${k}`).className = k === m ? 'px-1.5 py-0.5 rounded bg-cyan-500 text-slate-950' : 'px-1.5 py-0.5 rounded text-slate-300';
+      });
+      rebuildSpiralBlades();
+    }
+
+    function set2DTab(t) {
+      STATE.tab2D = t;
+      ['loupe', 'axial', 'front'].forEach(k => {
+        document.getElementById(`tab2d_${k}`).className = k === t
+          ? 'shrink-0 px-2.5 py-1 rounded-lg bg-cyan-500 text-slate-950 shadow transition'
+          : 'shrink-0 px-2.5 py-1 rounded-lg bg-slate-200 dark:bg-slate-800 hover:text-cyan-400 transition';
+      });
+      const hints = {
+        loupe: 'Kính lúp 1 khe cánh: Gió đập mặt lõm (+P) & hút lưng cánh (-P) tạo lực tiếp tuyến Ft quay trục.',
+        axial: 'Mặt cắt dọc: Nhìn mũi nón tách dòng, sóng cánh trục vít và khung đỡ ngắn 2 đầu.',
+        front: 'Mặt chính diện: 3 cánh xoắn 120° đang quay thực tế kèm luồng khí chảy từ tâm ra ngoài.'
+      };
+      document.getElementById('hint2D').textContent = hints[t];
+    }
+
+    function setTimeScale(s) {
+      STATE.timeScale = s;
+      STATE.paused = false;
+      document.getElementById('spd_pause').textContent = '⏸ Dừng';
+      [[1, 'spd_1'], [0.25, 'spd_025'], [0.06, 'spd_006']].forEach(([val, id]) => {
+        document.getElementById(id).className = val === s ? 'px-2 py-1 rounded-lg bg-cyan-500 text-slate-950 shadow transition' : 'px-2 py-1 rounded-lg hover:text-cyan-400 transition';
+      });
+    }
+
+    function togglePause() {
+      STATE.paused = !STATE.paused;
+      document.getElementById('spd_pause').textContent = STATE.paused ? '▶ Chạy' : '⏸ Dừng';
+    }
+
+    function setViewMode(m) {
+      STATE.viewMode = m;
+      ['split', '3d', '2d'].forEach(k => {
+        document.getElementById(`vtab_${k}`).className = k === m
+          ? 'px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-bold bg-cyan-500 text-slate-950 shadow transition'
+          : 'px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold hover:bg-cyan-500/10 transition';
+      });
+      const g = document.getElementById('viewportGrid'), p3 = document.getElementById('panel3D'), p2 = document.getElementById('panel2D');
+      if (m === 'split') { g.className = 'grid grid-cols-1 xl:grid-cols-2 gap-3'; p3.classList.remove('hidden'); p2.classList.remove('hidden'); }
+      if (m === '3d')    { g.className = 'grid grid-cols-1 gap-3'; p3.classList.remove('hidden'); p2.classList.add('hidden'); }
+      if (m === '2d')    { g.className = 'grid grid-cols-1 gap-3'; p3.classList.add('hidden'); p2.classList.remove('hidden'); }
+      setTimeout(resize3D, 50);
+    }
+
+    function setPhysicsModel(m) {
+      STATE.model = m;
+      [['btnModelBrochureTop', 'btnModelCfdTop'], ['btnModelBrochureMid', 'btnModelCfdMid']].forEach(([b, c]) => {
+        document.getElementById(b).className = m === 'brochure' ? 'px-2.5 py-1 rounded-lg bg-cyan-500 text-slate-950 shadow transition' : 'px-2.5 py-1 rounded-lg text-slate-500 hover:text-cyan-400 transition';
+        document.getElementById(c).className = m === 'cfd' ? 'px-2.5 py-1 rounded-lg bg-amber-500 text-slate-950 font-bold shadow transition' : 'px-2.5 py-1 rounded-lg text-slate-500 hover:text-amber-400 transition';
+      });
+      updateTelemetry();
+    }
+
+    function toggleTouchLock3D() {
+      STATE.touchLock3D = !STATE.touchLock3D;
+      document.getElementById('btnLock3D').textContent = STATE.touchLock3D ? '🔒 Đã khóa 3D (Vuốt trang)' : '🔓 Mở xoay 3D';
+    }
+
+    function resetStandard() {
+      document.getElementById('sliderWind').value = 12;
+      document.getElementById('sliderWindDir').value = 0;
+      document.getElementById('chkAutoYaw').checked = true;
+      document.getElementById('sliderBlade').value = 60;
+      if (!STATE.safetyOn) toggleSafety();
+      setNoseCone('standard');
+      setTimeScale(1.0);
+      onControlInput('wind');
+      selectStep(1, false);
+    }
+
+    function applyPreset(name) {
+      if (name === 'urban')        { document.getElementById('sliderWind').value = 5;  if (!STATE.safetyOn) toggleSafety(); selectStep(2, false); }
+      if (name === 'standard')     { document.getElementById('sliderWind').value = 12; if (!STATE.safetyOn) toggleSafety(); selectStep(3, false); }
+      if (name === 'brake16')      { document.getElementById('sliderWind').value = 16; if (!STATE.safetyOn) toggleSafety(); selectStep(5, false); }
+      if (name === 'storm30')      { document.getElementById('sliderWind').value = 30; if (!STATE.safetyOn) toggleSafety(); selectStep(5, false); }
+      if (name === 'overspeed22')  { document.getElementById('sliderWind').value = 22; if (STATE.safetyOn) toggleSafety(); }
+      if (name === 'superstorm38') { document.getElementById('sliderWind').value = 38; if (!STATE.safetyOn) toggleSafety(); }
+      onControlInput('wind');
+    }
+
+    function proofScenario(preset, step) {
+      applyPreset(preset);
+      selectStep(step, false);
+      document.getElementById('workspace').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function toggleTheme() {
+      const dark = document.documentElement.classList.toggle('dark');
+      document.getElementById('themeIcon').textContent = dark ? '🌙' : '☀️';
+      document.getElementById('themeLabel').textContent = dark ? 'Lab Tối' : 'Sáng';
+      drawCharts();
+    }
+
+    function togglePresentationMode() {
+      const on = document.body.classList.toggle('presentation-mode');
+      document.getElementById('presentLabel').textContent = on ? 'Thoát trình chiếu' : 'Thuyết trình';
+    }
+
+    // =========================================================================
+    // 10. INITIALIZATION
+    // =========================================================================
+    window.onload = function () {
+      initThreeJS();
+      setPhysicsModel('brochure');
+      setViewMode('split');
+      set2DTab('loupe');
+      setTimeScale(1.0);
+      setNoseCone('standard');
+      setBladeMode('xray');
+      selectStep(1, false);
+      renderGlossary();
+      updateTelemetry();
+      window.addEventListener('resize', () => { resize3D(); drawCharts(); });
+      requestAnimationFrame(animate);
+    };
+  </script>
+</body>
+</html>
